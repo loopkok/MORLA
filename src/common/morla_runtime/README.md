@@ -67,7 +67,7 @@ Current scope, tests and target-host gaps: [implementation](../../../docs/archit
   samples and numeric samples explicitly carry `source=fake`, `synthetic=true`,
   `measured=false`. This is not physical simulation.
 - `sim`: a single shared MuJoCo scene built from the installed
-  `robot_description/scripts/composable_scene.py`. Explicit canonical-to-MJCF
+  `morla_runtime.composable_scene`. Explicit canonical-to-MJCF
   mappings drive joint and actuator indices. A dedicated stepping worker samples
   state. Optional offscreen cameras use a separate graphics worker and separate
   MjData snapshot. Missing graphics context produces SIM_RENDERING_UNAVAILABLE;

@@ -46,3 +46,16 @@ def test_external_real_preflight_is_metadata_only(monkeypatch):
     result = runtime.preflight()
     assert result['ready']
     assert result['components'][0]['probe']=='installed_adapter_metadata_only_dependencies_unchecked'
+
+
+@pytest.mark.parametrize(('model', 'reason'), [
+    (None, 'simulation_model_not_declared'),
+    ({'package': 'missing_description', 'path': 'robot.xml'}, 'simulation_model:'),
+])
+def test_sim_preflight_distinguishes_undeclared_and_missing_models(model, reason):
+    runtime = RuntimeSession({'instances': [{'instance_id': 'arm', 'plugin_id': 'test.uninstalled_arm',
+                              'backend': 'sim', 'kind': 'actuator', 'geometry': {'simulation': model}}]},
+                             allow_unverified_test_fixture=True)
+    report = runtime.preflight()
+    assert not report['ready']
+    assert any(item.startswith(reason) for item in report['components'][0]['missing'])

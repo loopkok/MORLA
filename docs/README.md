@@ -4,6 +4,8 @@
 
 第三方设备独立安装与零改动接入见 [外部组件接入优化计划](architecture_refactor/EXTERNAL_COMPONENT_OPTIMIZATION_PLAN.md)。
 
+内置机器人统一注册、独立描述包和历史模型迁移见 [机器人接入与模型资产统一计划](architecture_refactor/ROBOT_DESCRIPTION_UNIFICATION_PLAN.md)。
+
 FR3 当前 SDK 已在本地切换为 V2.1.5 / Robot V3.8.5（20003 + 20004），详见 [SDK 迁移说明](integrations/FR3_SDK_2_1_5_MIGRATION.md)。本轮尚未同步主机。
 
 # 排查经验索引（Troubleshooting & Investigation）

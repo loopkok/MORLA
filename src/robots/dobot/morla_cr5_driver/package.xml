@@ -9,7 +9,7 @@
   <exec_depend>morla_web_manager</exec_depend>
   <exec_depend>morla_input</exec_depend><exec_depend>morla_teleop</exec_depend>
   <exec_depend>python3-scipy</exec_depend>
-  <exec_depend>pinocchio</exec_depend><exec_depend>robot_description</exec_depend>
+  <exec_depend>pinocchio</exec_depend><exec_depend>cr5_description</exec_depend>
   <exec_depend>rclpy</exec_depend><exec_depend>sensor_msgs</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
   <exec_depend>launch</exec_depend><exec_depend>launch_ros</exec_depend>

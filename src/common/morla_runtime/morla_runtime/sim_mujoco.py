@@ -1,12 +1,9 @@
 """One composed MuJoCo scene shared by all simulation actuators.
 
 Physics stepping and state sampling are independent from runtime command ingress.
-This reuses the installed robot_description builder and preserves its explicit
-joint map and honest collision/model validation level. No physical SDK is loaded.
+The shared builder preserves explicit joint mappings and model validation levels.
 """
 import copy
-import importlib.util
-from pathlib import Path
 import threading
 import time
 
@@ -14,18 +11,8 @@ from morla_core.contracts.port_roles import port_roles, image_ports
 
 
 def _builder():
-    try:
-        from ament_index_python.packages import get_package_share_directory
-        path = Path(get_package_share_directory('robot_description')) / 'scripts/composable_scene.py'
-    except (ImportError, LookupError):
-        # Fixed source-checkout location, never a path from AssemblySpec.
-        path = Path(__file__).resolve().parents[3] / 'robot_description/scripts/composable_scene.py'
-    if not path.is_file():
-        raise RuntimeError('COMPOSED_SIM_BUILDER_NOT_INSTALLED')
-    spec = importlib.util.spec_from_file_location('morla_trusted_composable_scene', path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.build_scene
+    from .composable_scene import build_scene
+    return build_scene
 
 
 class MujocoDeviceSession:

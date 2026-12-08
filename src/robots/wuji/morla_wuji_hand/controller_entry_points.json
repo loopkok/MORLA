@@ -1,0 +1,8 @@
+{
+  "morla.controllers": {
+    "morla.wuji.retarget": "morla_wuji_hand.retargeting:create_controller"
+  },
+  "morla.controller_dependencies": {
+    "morla.wuji.retarget": "morla_wuji_hand.retargeting:preflight"
+  }
+}

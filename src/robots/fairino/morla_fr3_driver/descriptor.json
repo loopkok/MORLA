@@ -126,8 +126,7 @@
       "available": true,
       "requires": [
         "mujoco",
-        "fr3_description",
-        "robot_description"
+        "fr3_description"
       ],
       "validation_level": "reference_position_servo_collision_unverified"
     }

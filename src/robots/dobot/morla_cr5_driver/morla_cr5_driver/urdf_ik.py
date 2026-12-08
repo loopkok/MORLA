@@ -7,7 +7,7 @@ import hashlib
 import time
 import numpy as np
 from morla_core.coordinates import validate_transform
-from morla_core.resource_locator import resolve_robot_asset, morla_source_root, ResourceLookupError
+from morla_core.resource_locator import resolve_plugin_resource
 from .kinematics import vector6
 
 MODEL_ID = 'cr5_arm'
@@ -16,16 +16,7 @@ JOINT_NAMES = tuple('joint'+str(i) for i in range(1, 7))
 
 
 def default_urdf_path():
-    try:
-        return resolve_robot_asset(MODEL_ID)
-    except ResourceLookupError:
-        # Source-only tests/tools; never fall back to an external workspace.
-        from morla_core.resource_locator import package_share
-        try:
-            package_share('robot_description')
-        except ResourceLookupError:
-            return morla_source_root()/'src/robot_description/urdf/cr5/cr5.urdf'
-        raise  # An installed but incomplete package must not silently use source.
+    return resolve_plugin_resource('cr5_description', 'urdf/cr5/cr5.urdf')
 
 
 class IKSolver:

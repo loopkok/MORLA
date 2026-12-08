@@ -1,0 +1,1434 @@
+[
+  {
+    "api_version": "1.0",
+    "backend_variants": {
+      "fake": {
+        "available": true,
+        "validation_level": "protocol"
+      },
+      "real": {
+        "available": true,
+        "requires": [
+          "rclpy",
+          "ROS Humble",
+          "native driver package",
+          "vendor SDK"
+        ],
+        "validation_level": "requires_ros_sdk"
+      },
+      "sim": {
+        "available": true,
+        "requires": [
+          "mujoco",
+          "robot_description_assets"
+        ],
+        "validation_level": "legacy_asset_dynamics_collision_unverified"
+      }
+    },
+    "command_modes": [
+      "position"
+    ],
+    "configuration_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "board_cmd_port": {
+          "maximum": 65535,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "board_scope_verified": {
+          "type": "boolean"
+        },
+        "can_channel": {
+          "type": "string"
+        },
+        "control_board_ip": {
+          "type": "string"
+        },
+        "device_id": {
+          "type": "string"
+        },
+        "hand_id": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "initial_position": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "initial_positions": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 7,
+          "minItems": 7,
+          "type": "array"
+        },
+        "local_ip": {
+          "type": "string"
+        },
+        "local_port": {
+          "maximum": 65535,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "max_sample_age_ms": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "port_name": {
+          "type": "string"
+        },
+        "rate_hz": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "serial_number": {
+          "type": "string"
+        },
+        "side": {
+          "enum": [
+            "left",
+            "right"
+          ],
+          "type": "string"
+        },
+        "unselected_joints_policy": {
+          "enum": [
+            "disabled",
+            "held"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "defaults": {
+      "rate_hz": 100
+    },
+    "descriptor_version": 1,
+    "geometry": {
+      "asset_path": "src/robot_description/mjcf/astral/astral_dual_clean.xml",
+      "asset_sha256": "e3acc162754230f9c4a054c5e2c71cbf13ab1677b72b815d45b5a3309a858f02",
+      "calibration_required": true,
+      "collision_verified": false,
+      "controller_capabilities": [
+        "cartesian_ik"
+      ],
+      "frames": [
+        "base",
+        "flange",
+        "mount",
+        "optical"
+      ],
+      "simulation": {
+        "flange_body": "{side}_link7",
+        "package": "robot_description",
+        "path": "mjcf/astral/astral_dual_clean.xml",
+        "root_body": "{side}_base_link"
+      },
+      "verification_level": "legacy_asset_kinematics"
+    },
+    "joint_variants": {
+      "left": [
+        {
+          "driver_name": "left_shoulder_pitch",
+          "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_left_wuji.yaml:left_arm",
+          "limits": [
+            -3.141593,
+            3.141593
+          ],
+          "lower": -3.141593,
+          "max_velocity": 6.0,
+          "mjcf_name": "left_joint1",
+          "name": "shoulder_pitch",
+          "source_status": "legacy_declared_not_hardware_verified",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 3.141593,
+          "urdf_name": "left_shoulder_pitch"
+        },
+        {
+          "driver_name": "left_shoulder_roll",
+          "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_left_wuji.yaml:left_arm",
+          "limits": [
+            -3.141593,
+            3.141593
+          ],
+          "lower": -3.141593,
+          "max_velocity": 6.0,
+          "mjcf_name": "left_joint2",
+          "name": "shoulder_roll",
+          "source_status": "legacy_declared_not_hardware_verified",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 3.141593,
+          "urdf_name": "left_shoulder_roll"
+        },
+        {
+          "driver_name": "left_elbow_roll",
+          "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_left_wuji.yaml:left_arm",
+          "limits": [
+            -3.141593,
+            3.141593
+          ],
+          "lower": -3.141593,
+          "max_velocity": 6.0,
+          "mjcf_name": "left_joint3",
+          "name": "elbow_roll",
+          "source_status": "legacy_declared_not_hardware_verified",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 3.141593,
+          "urdf_name": "left_elbow_roll"
+        },
+        {
+          "driver_name": "left_elbow_pitch",
+          "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_left_wuji.yaml:left_arm",
+          "limits": [
+            -3.141593,
+            3.141593
+          ],
+          "lower": -3.141593,
+          "max_velocity": 6.0,
+          "mjcf_name": "left_joint4",
+          "name": "elbow_pitch",
+          "source_status": "legacy_declared_not_hardware_verified",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 3.141593,
+          "urdf_name": "left_elbow_pitch"
+        },
+        {
+          "driver_name": "left_forearm_roll",
+          "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_left_wuji.yaml:left_arm",
+          "limits": [
+            -3.141593,
+            3.141593
+          ],
+          "lower": -3.141593,
+          "max_velocity": 6.0,
+          "mjcf_name": "left_joint5",
+          "name": "forearm_roll",
+          "source_status": "legacy_declared_not_hardware_verified",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 3.141593,
+          "urdf_name": "left_forearm_roll"
+        },
+        {
+          "driver_name": "left_wrist_pitch",
+          "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_left_wuji.yaml:left_arm",
+          "limits": [
+            -3.141593,
+            3.141593
+          ],
+          "lower": -3.141593,
+          "max_velocity": 6.0,
+          "mjcf_name": "left_joint6",
+          "name": "wrist_pitch",
+          "source_status": "legacy_declared_not_hardware_verified",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 3.141593,
+          "urdf_name": "left_wrist_pitch"
+        },
+        {
+          "driver_name": "left_wrist_roll",
+          "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_left_wuji.yaml:left_arm",
+          "limits": [
+            -3.141593,
+            3.141593
+          ],
+          "lower": -3.141593,
+          "max_velocity": 6.0,
+          "mjcf_name": "left_joint7",
+          "name": "wrist_roll",
+          "source_status": "legacy_declared_not_hardware_verified",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 3.141593,
+          "urdf_name": "left_wrist_roll"
+        }
+      ],
+      "right": [
+        {
+          "driver_name": "right_shoulder_pitch",
+          "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_right_wuji.yaml:right_arm",
+          "limits": [
+            -3.141593,
+            3.141593
+          ],
+          "lower": -3.141593,
+          "max_velocity": 6.0,
+          "mjcf_name": "right_joint1",
+          "name": "shoulder_pitch",
+          "source_status": "legacy_declared_not_hardware_verified",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 3.141593,
+          "urdf_name": "right_shoulder_pitch"
+        },
+        {
+          "driver_name": "right_shoulder_roll",
+          "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_right_wuji.yaml:right_arm",
+          "limits": [
+            -3.141593,
+            3.141593
+          ],
+          "lower": -3.141593,
+          "max_velocity": 6.0,
+          "mjcf_name": "right_joint2",
+          "name": "shoulder_roll",
+          "source_status": "legacy_declared_not_hardware_verified",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 3.141593,
+          "urdf_name": "right_shoulder_roll"
+        },
+        {
+          "driver_name": "right_elbow_roll",
+          "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_right_wuji.yaml:right_arm",
+          "limits": [
+            -3.141593,
+            3.141593
+          ],
+          "lower": -3.141593,
+          "max_velocity": 6.0,
+          "mjcf_name": "right_joint3",
+          "name": "elbow_roll",
+          "source_status": "legacy_declared_not_hardware_verified",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 3.141593,
+          "urdf_name": "right_elbow_roll"
+        },
+        {
+          "driver_name": "right_elbow_pitch",
+          "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_right_wuji.yaml:right_arm",
+          "limits": [
+            -3.141593,
+            3.141593
+          ],
+          "lower": -3.141593,
+          "max_velocity": 6.0,
+          "mjcf_name": "right_joint4",
+          "name": "elbow_pitch",
+          "source_status": "legacy_declared_not_hardware_verified",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 3.141593,
+          "urdf_name": "right_elbow_pitch"
+        },
+        {
+          "driver_name": "right_forearm_roll",
+          "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_right_wuji.yaml:right_arm",
+          "limits": [
+            -3.141593,
+            3.141593
+          ],
+          "lower": -3.141593,
+          "max_velocity": 6.0,
+          "mjcf_name": "right_joint5",
+          "name": "forearm_roll",
+          "source_status": "legacy_declared_not_hardware_verified",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 3.141593,
+          "urdf_name": "right_forearm_roll"
+        },
+        {
+          "driver_name": "right_wrist_pitch",
+          "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_right_wuji.yaml:right_arm",
+          "limits": [
+            -3.141593,
+            3.141593
+          ],
+          "lower": -3.141593,
+          "max_velocity": 6.0,
+          "mjcf_name": "right_joint6",
+          "name": "wrist_pitch",
+          "source_status": "legacy_declared_not_hardware_verified",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 3.141593,
+          "urdf_name": "right_wrist_pitch"
+        },
+        {
+          "driver_name": "right_wrist_roll",
+          "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_right_wuji.yaml:right_arm",
+          "limits": [
+            -3.141593,
+            3.141593
+          ],
+          "lower": -3.141593,
+          "max_velocity": 6.0,
+          "mjcf_name": "right_joint7",
+          "name": "wrist_roll",
+          "source_status": "legacy_declared_not_hardware_verified",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 3.141593,
+          "urdf_name": "right_wrist_roll"
+        }
+      ]
+    },
+    "joints": [
+      {
+        "driver_name": "left_shoulder_pitch",
+        "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_left_wuji.yaml:left_arm",
+        "limits": [
+          -3.141593,
+          3.141593
+        ],
+        "lower": -3.141593,
+        "max_velocity": 6.0,
+        "mjcf_name": "left_joint1",
+        "name": "shoulder_pitch",
+        "source_status": "legacy_declared_not_hardware_verified",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 3.141593,
+        "urdf_name": "left_shoulder_pitch"
+      },
+      {
+        "driver_name": "left_shoulder_roll",
+        "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_left_wuji.yaml:left_arm",
+        "limits": [
+          -3.141593,
+          3.141593
+        ],
+        "lower": -3.141593,
+        "max_velocity": 6.0,
+        "mjcf_name": "left_joint2",
+        "name": "shoulder_roll",
+        "source_status": "legacy_declared_not_hardware_verified",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 3.141593,
+        "urdf_name": "left_shoulder_roll"
+      },
+      {
+        "driver_name": "left_elbow_roll",
+        "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_left_wuji.yaml:left_arm",
+        "limits": [
+          -3.141593,
+          3.141593
+        ],
+        "lower": -3.141593,
+        "max_velocity": 6.0,
+        "mjcf_name": "left_joint3",
+        "name": "elbow_roll",
+        "source_status": "legacy_declared_not_hardware_verified",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 3.141593,
+        "urdf_name": "left_elbow_roll"
+      },
+      {
+        "driver_name": "left_elbow_pitch",
+        "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_left_wuji.yaml:left_arm",
+        "limits": [
+          -3.141593,
+          3.141593
+        ],
+        "lower": -3.141593,
+        "max_velocity": 6.0,
+        "mjcf_name": "left_joint4",
+        "name": "elbow_pitch",
+        "source_status": "legacy_declared_not_hardware_verified",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 3.141593,
+        "urdf_name": "left_elbow_pitch"
+      },
+      {
+        "driver_name": "left_forearm_roll",
+        "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_left_wuji.yaml:left_arm",
+        "limits": [
+          -3.141593,
+          3.141593
+        ],
+        "lower": -3.141593,
+        "max_velocity": 6.0,
+        "mjcf_name": "left_joint5",
+        "name": "forearm_roll",
+        "source_status": "legacy_declared_not_hardware_verified",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 3.141593,
+        "urdf_name": "left_forearm_roll"
+      },
+      {
+        "driver_name": "left_wrist_pitch",
+        "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_left_wuji.yaml:left_arm",
+        "limits": [
+          -3.141593,
+          3.141593
+        ],
+        "lower": -3.141593,
+        "max_velocity": 6.0,
+        "mjcf_name": "left_joint6",
+        "name": "wrist_pitch",
+        "source_status": "legacy_declared_not_hardware_verified",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 3.141593,
+        "urdf_name": "left_wrist_pitch"
+      },
+      {
+        "driver_name": "left_wrist_roll",
+        "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_left_wuji.yaml:left_arm",
+        "limits": [
+          -3.141593,
+          3.141593
+        ],
+        "lower": -3.141593,
+        "max_velocity": 6.0,
+        "mjcf_name": "left_joint7",
+        "name": "wrist_roll",
+        "source_status": "legacy_declared_not_hardware_verified",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 3.141593,
+        "urdf_name": "left_wrist_roll"
+      }
+    ],
+    "kind": "actuator",
+    "operations": {
+      "disable": {
+        "moves": false,
+        "scope": "device_session"
+      },
+      "enable": {
+        "moves": false
+      },
+      "home": {
+        "moves": true,
+        "scope": "device_session"
+      },
+      "prepare": {
+        "moves": false
+      },
+      "stop": {
+        "moves": false
+      },
+      "workpos": {
+        "moves": true,
+        "scope": "device_session"
+      }
+    },
+    "plugin_id": "morla.astral.arm",
+    "plugin_version": "1.0.0",
+    "ports": {
+      "joint_target": {
+        "codec": "numeric",
+        "dim": 7,
+        "direction": "input",
+        "dtype": "float64",
+        "semantic": "joint_targets",
+        "unit": "rad"
+      },
+      "position": {
+        "codec": "numeric",
+        "dim": 7,
+        "direction": "output",
+        "dtype": "float64",
+        "semantic": "joint_state",
+        "unit": "rad"
+      },
+      "position_target": {
+        "codec": "numeric",
+        "dim": 7,
+        "direction": "input",
+        "dtype": "float64",
+        "semantic": "joint_targets",
+        "unit": "rad"
+      },
+      "velocity": {
+        "codec": "numeric",
+        "dim": 7,
+        "direction": "output",
+        "dtype": "float64",
+        "semantic": "joint_velocity",
+        "unit": "rad/s"
+      }
+    },
+    "resources": {
+      "session_family": "astral_board",
+      "sharing": "session",
+      "stop_policy": "hold"
+    },
+    "source": {
+      "package": "morla_core",
+      "version": "1.0.0"
+    },
+    "validation_artifacts": [],
+    "web": {
+      "binding_presets": [
+        {
+          "controller": "morla.cartesian_delta_ik",
+          "defaults": {
+            "input_rotation": [
+              [
+                -1.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                -1.0
+              ],
+              [
+                0.0,
+                1.0,
+                0.0
+              ]
+            ],
+            "max_joint_step": 0.15,
+            "position_scale": 0.8,
+            "solver_tip_from_tool": [
+              [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                1.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                1.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ]
+          },
+          "parameters": {
+            "side": "left"
+          },
+          "source_plugin": "morla.input.quest"
+        },
+        {
+          "controller": "morla.cartesian_delta_ik",
+          "defaults": {
+            "input_rotation": [
+              [
+                -1.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                -1.0
+              ],
+              [
+                0.0,
+                1.0,
+                0.0
+              ]
+            ],
+            "max_joint_step": 0.15,
+            "position_scale": 0.8,
+            "solver_tip_from_tool": [
+              [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                1.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                1.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ]
+          },
+          "parameters": {
+            "side": "right"
+          },
+          "source_plugin": "morla.input.quest"
+        }
+      ],
+      "connection_fields": [
+        "board_cmd_port",
+        "board_scope_verified",
+        "control_board_ip",
+        "local_ip",
+        "local_port",
+        "unselected_joints_policy"
+      ],
+      "field_backends": {
+        "initial_positions": [
+          "fake",
+          "sim"
+        ]
+      },
+      "fields": [
+        "side",
+        "rate_hz",
+        "max_sample_age_ms",
+        "control_board_ip",
+        "local_ip",
+        "local_port",
+        "board_cmd_port",
+        "board_scope_verified",
+        "unselected_joints_policy",
+        "initial_positions"
+      ],
+      "label": "Astral 机械臂",
+      "preferred_controllers": {
+        "axes_buttons": "morla.gamepad_cartesian_jog",
+        "pose6d": "morla.cartesian_delta_ik"
+      },
+      "templates": [
+        {
+          "id": "astral-sim",
+          "package": "astral_mujoco_sim",
+          "path": "config/composable.sim.yaml",
+          "title": "Astral 双臂 / Quest"
+        }
+      ]
+    }
+  },
+  {
+    "api_version": "1.0",
+    "backend_variants": {
+      "fake": {
+        "available": true,
+        "validation_level": "protocol"
+      },
+      "real": {
+        "available": true,
+        "requires": [
+          "rclpy",
+          "ROS Humble",
+          "native driver package",
+          "vendor SDK"
+        ],
+        "validation_level": "requires_ros_sdk"
+      },
+      "sim": {
+        "available": false,
+        "validation_level": "unverified"
+      }
+    },
+    "command_modes": [
+      "position"
+    ],
+    "configuration_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "board_cmd_port": {
+          "maximum": 65535,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "board_scope_verified": {
+          "type": "boolean"
+        },
+        "can_channel": {
+          "type": "string"
+        },
+        "control_board_ip": {
+          "type": "string"
+        },
+        "device_id": {
+          "type": "string"
+        },
+        "hand_id": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "initial_position": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "initial_positions": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 1,
+          "minItems": 1,
+          "type": "array"
+        },
+        "local_ip": {
+          "type": "string"
+        },
+        "local_port": {
+          "maximum": 65535,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "max_sample_age_ms": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "port_name": {
+          "type": "string"
+        },
+        "rate_hz": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "serial_number": {
+          "type": "string"
+        },
+        "side": {
+          "enum": [
+            "left",
+            "right"
+          ],
+          "type": "string"
+        },
+        "unselected_joints_policy": {
+          "enum": [
+            "disabled",
+            "held"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "defaults": {
+      "rate_hz": 100
+    },
+    "descriptor_version": 1,
+    "geometry": {
+      "calibration_required": true,
+      "collision_verified": false,
+      "frames": [
+        "base",
+        "flange",
+        "mount",
+        "optical"
+      ]
+    },
+    "joint_variants": {
+      "left": [
+        {
+          "driver_name": "left_gripper_joint",
+          "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_left_gripper_3cam.yaml:left_ee",
+          "limits": [
+            0,
+            1
+          ],
+          "lower": 0,
+          "max_velocity": 2.5,
+          "mjcf_name": "left_gripper_joint",
+          "name": "gripper_joint",
+          "source_status": "legacy_declared_not_hardware_verified",
+          "type": "scalar",
+          "unit": "ratio",
+          "upper": 1,
+          "urdf_name": "left_gripper_joint"
+        }
+      ],
+      "right": [
+        {
+          "driver_name": "right_gripper_joint",
+          "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_right_gripper.yaml:right_ee",
+          "limits": [
+            0,
+            1
+          ],
+          "lower": 0,
+          "max_velocity": 2.5,
+          "mjcf_name": "right_gripper_joint",
+          "name": "gripper_joint",
+          "source_status": "legacy_declared_not_hardware_verified",
+          "type": "scalar",
+          "unit": "ratio",
+          "upper": 1,
+          "urdf_name": "right_gripper_joint"
+        }
+      ]
+    },
+    "joints": [
+      {
+        "driver_name": "left_gripper_joint",
+        "limit_source": "src/robots/astral/morla_astral_robot/config/profiles/astral_left_gripper_3cam.yaml:left_ee",
+        "limits": [
+          0,
+          1
+        ],
+        "lower": 0,
+        "max_velocity": 2.5,
+        "mjcf_name": "left_gripper_joint",
+        "name": "gripper_joint",
+        "source_status": "legacy_declared_not_hardware_verified",
+        "type": "scalar",
+        "unit": "ratio",
+        "upper": 1,
+        "urdf_name": "left_gripper_joint"
+      }
+    ],
+    "kind": "actuator",
+    "operations": {
+      "enable": {
+        "moves": false
+      },
+      "prepare": {
+        "moves": false
+      },
+      "stop": {
+        "moves": false
+      }
+    },
+    "plugin_id": "morla.astral.gripper",
+    "plugin_version": "1.0.0",
+    "ports": {
+      "closure": {
+        "codec": "numeric",
+        "dim": 1,
+        "direction": "input",
+        "dtype": "float64",
+        "semantic": "scalar",
+        "unit": "ratio"
+      },
+      "joint_target": {
+        "codec": "numeric",
+        "dim": 1,
+        "direction": "input",
+        "dtype": "float64",
+        "semantic": "joint_targets",
+        "unit": "ratio"
+      },
+      "position": {
+        "codec": "numeric",
+        "dim": 1,
+        "direction": "output",
+        "dtype": "float64",
+        "semantic": "joint_state",
+        "unit": "ratio"
+      },
+      "position_target": {
+        "codec": "numeric",
+        "dim": 1,
+        "direction": "input",
+        "dtype": "float64",
+        "semantic": "joint_targets",
+        "unit": "ratio"
+      },
+      "velocity": {
+        "codec": "numeric",
+        "dim": 1,
+        "direction": "output",
+        "dtype": "float64",
+        "semantic": "joint_velocity",
+        "unit": "ratio/s"
+      }
+    },
+    "resources": {
+      "session_family": "astral_board",
+      "sharing": "session",
+      "stop_policy": "hold"
+    },
+    "source": {
+      "package": "morla_core",
+      "version": "1.0.0"
+    },
+    "validation_artifacts": [],
+    "web": {
+      "connection_fields": [
+        "board_cmd_port",
+        "board_scope_verified",
+        "control_board_ip",
+        "local_ip",
+        "local_port",
+        "unselected_joints_policy"
+      ],
+      "field_backends": {
+        "initial_positions": [
+          "fake",
+          "sim"
+        ]
+      },
+      "fields": [
+        "side",
+        "rate_hz",
+        "max_sample_age_ms",
+        "control_board_ip",
+        "local_ip",
+        "local_port",
+        "board_cmd_port",
+        "board_scope_verified",
+        "unselected_joints_policy",
+        "initial_positions"
+      ],
+      "label": "Astral 夹爪"
+    }
+  },
+  {
+    "api_version": "1.0",
+    "backend_variants": {
+      "fake": {
+        "available": true,
+        "validation_level": "protocol"
+      },
+      "real": {
+        "available": false,
+        "validation_level": "unverified"
+      },
+      "sim": {
+        "available": false,
+        "validation_level": "unverified"
+      }
+    },
+    "command_modes": [
+      "position"
+    ],
+    "configuration_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "board_cmd_port": {
+          "maximum": 65535,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "board_scope_verified": {
+          "type": "boolean"
+        },
+        "can_channel": {
+          "type": "string"
+        },
+        "control_board_ip": {
+          "type": "string"
+        },
+        "device_id": {
+          "type": "string"
+        },
+        "hand_id": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "initial_position": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "initial_positions": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "local_ip": {
+          "type": "string"
+        },
+        "local_port": {
+          "maximum": 65535,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "max_sample_age_ms": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "port_name": {
+          "type": "string"
+        },
+        "rate_hz": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "serial_number": {
+          "type": "string"
+        },
+        "side": {
+          "enum": [
+            "left",
+            "right"
+          ],
+          "type": "string"
+        },
+        "unselected_joints_policy": {
+          "enum": [
+            "disabled",
+            "held"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "defaults": {
+      "rate_hz": 100
+    },
+    "descriptor_version": 1,
+    "geometry": {
+      "calibration_required": true,
+      "collision_verified": false,
+      "frames": [
+        "base",
+        "flange",
+        "mount",
+        "optical"
+      ]
+    },
+    "joints": [
+      {
+        "limit_source": "fake_only_defaults",
+        "limits": [
+          -3.141593,
+          3.141593
+        ],
+        "lower": -3.141593,
+        "max_velocity": 1.0,
+        "name": "joint1",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 3.141593
+      },
+      {
+        "limit_source": "fake_only_defaults",
+        "limits": [
+          -3.141593,
+          3.141593
+        ],
+        "lower": -3.141593,
+        "max_velocity": 1.0,
+        "name": "joint2",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 3.141593
+      }
+    ],
+    "kind": "actuator",
+    "operations": {
+      "enable": {
+        "moves": false
+      },
+      "prepare": {
+        "moves": false
+      },
+      "stop": {
+        "moves": false
+      }
+    },
+    "plugin_id": "morla.astral.head",
+    "plugin_version": "1.0.0",
+    "ports": {
+      "joint_target": {
+        "codec": "numeric",
+        "dim": 2,
+        "direction": "input",
+        "dtype": "float64",
+        "semantic": "joint_targets",
+        "unit": "rad"
+      },
+      "position": {
+        "codec": "numeric",
+        "dim": 2,
+        "direction": "output",
+        "dtype": "float64",
+        "semantic": "joint_state",
+        "unit": "rad"
+      },
+      "position_target": {
+        "codec": "numeric",
+        "dim": 2,
+        "direction": "input",
+        "dtype": "float64",
+        "semantic": "joint_targets",
+        "unit": "rad"
+      },
+      "velocity": {
+        "codec": "numeric",
+        "dim": 2,
+        "direction": "output",
+        "dtype": "float64",
+        "semantic": "joint_velocity",
+        "unit": "rad/s"
+      }
+    },
+    "resources": {
+      "session_family": "astral_board",
+      "sharing": "session",
+      "stop_policy": "hold"
+    },
+    "source": {
+      "package": "morla_core",
+      "version": "1.0.0"
+    },
+    "validation_artifacts": [],
+    "web": {
+      "connection_fields": [
+        "board_cmd_port",
+        "control_board_ip",
+        "local_ip",
+        "local_port"
+      ],
+      "field_backends": {
+        "initial_positions": [
+          "fake",
+          "sim"
+        ]
+      },
+      "fields": [
+        "rate_hz",
+        "max_sample_age_ms",
+        "initial_positions",
+        "control_board_ip",
+        "local_ip",
+        "local_port",
+        "board_cmd_port"
+      ],
+      "label": "Astral 头部"
+    }
+  },
+  {
+    "api_version": "1.0",
+    "backend_variants": {
+      "fake": {
+        "available": true,
+        "validation_level": "protocol"
+      },
+      "real": {
+        "available": false,
+        "validation_level": "unverified"
+      },
+      "sim": {
+        "available": false,
+        "validation_level": "unverified"
+      }
+    },
+    "command_modes": [
+      "position"
+    ],
+    "configuration_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "board_cmd_port": {
+          "maximum": 65535,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "board_scope_verified": {
+          "type": "boolean"
+        },
+        "can_channel": {
+          "type": "string"
+        },
+        "control_board_ip": {
+          "type": "string"
+        },
+        "device_id": {
+          "type": "string"
+        },
+        "hand_id": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "initial_position": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "initial_positions": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "local_ip": {
+          "type": "string"
+        },
+        "local_port": {
+          "maximum": 65535,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "max_sample_age_ms": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "port_name": {
+          "type": "string"
+        },
+        "rate_hz": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "serial_number": {
+          "type": "string"
+        },
+        "side": {
+          "enum": [
+            "left",
+            "right"
+          ],
+          "type": "string"
+        },
+        "unselected_joints_policy": {
+          "enum": [
+            "disabled",
+            "held"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "defaults": {
+      "rate_hz": 100
+    },
+    "descriptor_version": 1,
+    "geometry": {
+      "calibration_required": true,
+      "collision_verified": false,
+      "frames": [
+        "base",
+        "flange",
+        "mount",
+        "optical"
+      ]
+    },
+    "joints": [
+      {
+        "limit_source": "fake_only_defaults",
+        "limits": [
+          -3.141593,
+          3.141593
+        ],
+        "lower": -3.141593,
+        "max_velocity": 1.0,
+        "name": "joint1",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 3.141593
+      },
+      {
+        "limit_source": "fake_only_defaults",
+        "limits": [
+          -3.141593,
+          3.141593
+        ],
+        "lower": -3.141593,
+        "max_velocity": 1.0,
+        "name": "joint2",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 3.141593
+      }
+    ],
+    "kind": "actuator",
+    "operations": {
+      "enable": {
+        "moves": false
+      },
+      "prepare": {
+        "moves": false
+      },
+      "stop": {
+        "moves": false
+      }
+    },
+    "plugin_id": "morla.astral.waist",
+    "plugin_version": "1.0.0",
+    "ports": {
+      "joint_target": {
+        "codec": "numeric",
+        "dim": 2,
+        "direction": "input",
+        "dtype": "float64",
+        "semantic": "joint_targets",
+        "unit": "rad"
+      },
+      "position": {
+        "codec": "numeric",
+        "dim": 2,
+        "direction": "output",
+        "dtype": "float64",
+        "semantic": "joint_state",
+        "unit": "rad"
+      },
+      "position_target": {
+        "codec": "numeric",
+        "dim": 2,
+        "direction": "input",
+        "dtype": "float64",
+        "semantic": "joint_targets",
+        "unit": "rad"
+      },
+      "velocity": {
+        "codec": "numeric",
+        "dim": 2,
+        "direction": "output",
+        "dtype": "float64",
+        "semantic": "joint_velocity",
+        "unit": "rad/s"
+      }
+    },
+    "resources": {
+      "session_family": "astral_board",
+      "sharing": "session",
+      "stop_policy": "hold"
+    },
+    "source": {
+      "package": "morla_core",
+      "version": "1.0.0"
+    },
+    "validation_artifacts": [],
+    "web": {
+      "connection_fields": [
+        "board_cmd_port",
+        "control_board_ip",
+        "local_ip",
+        "local_port"
+      ],
+      "field_backends": {
+        "initial_positions": [
+          "fake",
+          "sim"
+        ]
+      },
+      "fields": [
+        "rate_hz",
+        "max_sample_age_ms",
+        "initial_positions",
+        "control_board_ip",
+        "local_ip",
+        "local_port",
+        "board_cmd_port"
+      ],
+      "label": "Astral 腰部"
+    }
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "model_id": "nero_left_standalone",
+    "path": "urdf/standalone/nero_left.urdf",
+    "format": "urdf",
+    "sha256": "8276505a19accfe69c6c2ecd50e272d12c82f42789e0e3512b3aa4426071d36a",
+    "plugins": [
+      "morla.nero.arm@1.0.0"
+    ],
+    "license": "BSD (derived from the frozen Nero/XHand workstation URDF)",
+    "source_path": "xnero_workstation_description/urdf/nero/xhand_nero_description.urdf"
+  },
+  {
+    "model_id": "nero_right_standalone",
+    "path": "urdf/standalone/nero_right.urdf",
+    "format": "urdf",
+    "sha256": "56b00e54880f71be192b1e4b460287fd4c978c8ae14e2a935560e0c7617693f2",
+    "plugins": [
+      "morla.nero.arm@1.0.0"
+    ],
+    "license": "BSD (derived from the frozen Nero/XHand workstation URDF)",
+    "source_path": "xnero_workstation_description/urdf/nero/xhand_nero_description.urdf"
+  }
+]

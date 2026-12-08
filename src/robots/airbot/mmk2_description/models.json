@@ -1,0 +1,40 @@
+[
+  {
+    "model_id": "mmk2_urdf_planar_reference",
+    "path": "urdf/airbot_mmk2.urdf",
+    "format": "urdf",
+    "sha256": "7391378b012b2d46e8a6fd8072c50404f11b312bad527a0460c0543a1103cab3",
+    "plugins": [
+      "morla.airbot.mmk2.base@1.0.0",
+      "morla.airbot.mmk2.lift@1.0.0",
+      "morla.airbot.mmk2.head@1.0.0",
+      "morla.airbot.mmk2.left_arm@1.0.0",
+      "morla.airbot.mmk2.left_gripper@1.0.0",
+      "morla.airbot.mmk2.right_arm@1.0.0",
+      "morla.airbot.mmk2.right_gripper@1.0.0",
+      "morla.airbot.mmk2.camera@1.0.0",
+      "morla.airbot.mmk2.sensors@1.0.0",
+      "morla.mmk2.differential_drive@1.0.0",
+      "morla.mmk2.lift_button_jog@1.0.0"
+    ]
+  },
+  {
+    "model_id": "mmk2_urdf_planar_reference",
+    "path": "mjcf/mmk2.xml",
+    "format": "mjcf",
+    "sha256": "983ef6144af54fecb7977aed0649c3a86d99c7ce27955c00ca7dde7182515bc3",
+    "plugins": [
+      "morla.airbot.mmk2.base@1.0.0",
+      "morla.airbot.mmk2.lift@1.0.0",
+      "morla.airbot.mmk2.head@1.0.0",
+      "morla.airbot.mmk2.left_arm@1.0.0",
+      "morla.airbot.mmk2.left_gripper@1.0.0",
+      "morla.airbot.mmk2.right_arm@1.0.0",
+      "morla.airbot.mmk2.right_gripper@1.0.0",
+      "morla.airbot.mmk2.camera@1.0.0",
+      "morla.airbot.mmk2.sensors@1.0.0",
+      "morla.mmk2.differential_drive@1.0.0",
+      "morla.mmk2.lift_button_jog@1.0.0"
+    ]
+  }
+]

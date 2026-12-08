@@ -26,7 +26,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import JointState
-from morla_core.resource_locator import package_share, resolve_robot_asset
+from morla_core.resource_locator import package_share, resolve_plugin_resource
 
 from xnero_mujoco_sim.fps_counter import FPSCounter
 from xnero_mujoco_sim.hand_map import (
@@ -48,7 +48,7 @@ QOS_CMD = QoSProfile(reliability=ReliabilityPolicy.RELIABLE,
 QOS_STATE = QoSProfile(reliability=ReliabilityPolicy.RELIABLE,
                        history=HistoryPolicy.KEEP_LAST, depth=1)
 
-DESC_PKG = "robot_description"
+DESC_PKG = "xnero_workstation_description"
 
 
 # --------------------------------------------------------------------------- #
@@ -84,7 +84,7 @@ def rewrite_meshdir(text: str, abs_meshdir: str) -> str:
 
 
 def default_mjcf_path() -> Path:
-    return resolve_robot_asset("xnero_dual_sim")
+    return resolve_plugin_resource(DESC_PKG, "mjcf/xnero/xnero_dual.xml")
 
 
 def _spin_drain(node: Node, max_callbacks: int = 32) -> None:

@@ -110,11 +110,15 @@ def test_unreachable_singular_deadline_and_bad_model(tmp_path):
 
 def test_installed_asset_resolution_and_geometry_contract(tmp_path,monkeypatch):
     from morla_core import resource_locator
-    share=tmp_path/'robot_description';(share/'config').mkdir(parents=True)
-    source=default_urdf_path().parents[2]
-    shutil.copytree(source/'config',share/'config',dirs_exist_ok=True)
-    shutil.copytree(source/'urdf/cr5',share/'urdf/cr5')
-    monkeypatch.setattr(resource_locator,'package_share',lambda name:share)
+    share = tmp_path/'cr5_description'
+    source = default_urdf_path().parents[2]
+    shutil.copytree(source/'urdf/cr5', share/'urdf/cr5')
+
+    def installed_package(name):
+        assert name == 'cr5_description'
+        return share
+
+    monkeypatch.setattr(resource_locator, 'package_share', installed_package)
     assert default_urdf_path()==share/'urdf/cr5/cr5.urdf'
     assert IKSolver().model_sha256==MODEL_SHA256
     d=json.loads((Path(__file__).parents[1]/'descriptor.json').read_text())

@@ -72,9 +72,9 @@ VR controller/输入及可选控制页的整链回归通过仓库 `scripts/test_
 
 ## CR5 MuJoCo 仿真与 Web
 
-`sim` 复用 MORLA 统一的 MuJoCo 物理场景、状态缓存、BindingEngine 和 ControlHost；不连接 CR5 TCP 控制器。MJCF 由版本化的 CR5 IK URDF 生成，保留 joint1..joint6、Link6 末端、质量和惯量；生成脚本为 `robot_description/scripts/make_cr5_mjcf.py`。仿真控制器采用参考位置伺服，并非实机伺服参数。当前未启用机器人碰撞，不用于碰撞验收。
+`sim` 复用 MORLA 统一的 MuJoCo 物理场景、状态缓存、BindingEngine 和 ControlHost；不连接 CR5 TCP 控制器。MJCF 由版本化的 CR5 IK URDF 生成，保留 joint1..joint6、Link6 末端、质量和惯量；生成脚本为 `cr5_description/scripts/make_cr5_mjcf.py`。仿真控制器采用参考位置伺服，并非实机伺服参数。当前未启用机器人碰撞，不用于碰撞验收。
 
-在 ROS Humble 主机安装 `mujoco`、`Pillow`、Pinocchio 和 Web 依赖后，构建并 source 工作区（包括 morla_cr5_driver、robot_description、morla_web_manager 及其 MORLA 依赖）：
+在 ROS Humble 主机安装 `mujoco`、`Pillow`、Pinocchio 和 Web 依赖后，构建并 source 工作区（包括 morla_cr5_driver、cr5_description、morla_web_manager 及其 MORLA 依赖）：
 
 ```bash
 ros2 launch morla_cr5_driver cr5_sim.launch.py

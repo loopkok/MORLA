@@ -1,0 +1,1278 @@
+[
+  {
+    "api_version": "1.0",
+    "backend_variants": {
+      "fake": {
+        "available": true,
+        "validation_level": "protocol"
+      },
+      "real": {
+        "available": true,
+        "requires": [
+          "rclpy",
+          "ROS Humble",
+          "native driver package",
+          "vendor SDK"
+        ],
+        "validation_level": "requires_ros_sdk"
+      },
+      "sim": {
+        "available": true,
+        "requires": [
+          "mujoco",
+          "robot_description_assets"
+        ],
+        "validation_level": "legacy_asset_dynamics_collision_unverified"
+      }
+    },
+    "command_modes": [
+      "position"
+    ],
+    "configuration_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "board_scope_verified": {
+          "type": "boolean"
+        },
+        "can_channel": {
+          "type": "string"
+        },
+        "control_board_ip": {
+          "type": "string"
+        },
+        "device_id": {
+          "type": "string"
+        },
+        "enable_thumb_fix": {
+          "type": "boolean"
+        },
+        "filter_cutoff_freq": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "hand_id": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "index_bend_sign": {
+          "enum": [
+            -1,
+            1
+          ],
+          "type": "number"
+        },
+        "initial_position": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "initial_positions": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 20,
+          "minItems": 20,
+          "type": "array"
+        },
+        "local_port": {
+          "maximum": 65535,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "max_sample_age_ms": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "port_name": {
+          "type": "string"
+        },
+        "preprocess_mode": {
+          "enum": [
+            "legacy_xhand",
+            "legacy_xhand_pinky"
+          ],
+          "type": "string"
+        },
+        "publish_rate": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "rate_hz": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "retarget_backend": {
+          "enum": [
+            "official",
+            "dexpilot"
+          ],
+          "type": "string"
+        },
+        "serial_number": {
+          "type": "string"
+        },
+        "side": {
+          "enum": [
+            "left",
+            "right"
+          ],
+          "type": "string"
+        },
+        "unselected_joints_policy": {
+          "enum": [
+            "disabled",
+            "held"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "defaults": {
+      "rate_hz": 100
+    },
+    "descriptor_version": 1,
+    "geometry": {
+      "asset_path": "src/robot_description/mjcf/wuji/left.xml",
+      "asset_sha256": "731e50dc38a12441a0a381ff88a6d9738bfd1ed1bc42f413a3d725c42e158b6a",
+      "calibration_required": true,
+      "collision_verified": false,
+      "frames": [
+        "base",
+        "flange",
+        "mount",
+        "optical"
+      ],
+      "simulation": {
+        "flange_body": "{side}_palm_link",
+        "package": "robot_description",
+        "path": "mjcf/wuji/{side}.xml",
+        "root_body": null
+      },
+      "verification_level": "legacy_asset_kinematics"
+    },
+    "joint_variants": {
+      "left": [
+        {
+          "driver_name": "finger1_joint1",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+          "limits": [
+            -0.0448,
+            1.6508
+          ],
+          "lower": -0.0448,
+          "max_velocity": null,
+          "mjcf_name": "left_finger1_joint1",
+          "name": "finger1_joint1",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6508,
+          "urdf_name": "finger1_joint1"
+        },
+        {
+          "driver_name": "finger1_joint2",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+          "limits": [
+            -0.1659,
+            0.9339
+          ],
+          "lower": -0.1659,
+          "max_velocity": null,
+          "mjcf_name": "left_finger1_joint2",
+          "name": "finger1_joint2",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 0.9339,
+          "urdf_name": "finger1_joint2"
+        },
+        {
+          "driver_name": "finger1_joint3",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+          "limits": [
+            -0.4932,
+            1.6272
+          ],
+          "lower": -0.4932,
+          "max_velocity": null,
+          "mjcf_name": "left_finger1_joint3",
+          "name": "finger1_joint3",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6272,
+          "urdf_name": "finger1_joint3"
+        },
+        {
+          "driver_name": "finger1_joint4",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+          "limits": [
+            -0.4932,
+            1.6272
+          ],
+          "lower": -0.4932,
+          "max_velocity": null,
+          "mjcf_name": "left_finger1_joint4",
+          "name": "finger1_joint4",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6272,
+          "urdf_name": "finger1_joint4"
+        },
+        {
+          "driver_name": "finger2_joint1",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+          "limits": [
+            -0.32695,
+            1.63595
+          ],
+          "lower": -0.32695,
+          "max_velocity": null,
+          "mjcf_name": "left_finger2_joint1",
+          "name": "finger2_joint1",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.63595,
+          "urdf_name": "finger2_joint1"
+        },
+        {
+          "driver_name": "finger2_joint2",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+          "limits": [
+            -0.495,
+            0.495
+          ],
+          "lower": -0.495,
+          "max_velocity": null,
+          "mjcf_name": "left_finger2_joint2",
+          "name": "finger2_joint2",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 0.495,
+          "urdf_name": "finger2_joint2"
+        },
+        {
+          "driver_name": "finger2_joint3",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+          "limits": [
+            -0.4932,
+            1.6272
+          ],
+          "lower": -0.4932,
+          "max_velocity": null,
+          "mjcf_name": "left_finger2_joint3",
+          "name": "finger2_joint3",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6272,
+          "urdf_name": "finger2_joint3"
+        },
+        {
+          "driver_name": "finger2_joint4",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+          "limits": [
+            -0.4932,
+            1.6272
+          ],
+          "lower": -0.4932,
+          "max_velocity": null,
+          "mjcf_name": "left_finger2_joint4",
+          "name": "finger2_joint4",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6272,
+          "urdf_name": "finger2_joint4"
+        },
+        {
+          "driver_name": "finger3_joint1",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+          "limits": [
+            -0.32695,
+            1.63595
+          ],
+          "lower": -0.32695,
+          "max_velocity": null,
+          "mjcf_name": "left_finger3_joint1",
+          "name": "finger3_joint1",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.63595,
+          "urdf_name": "finger3_joint1"
+        },
+        {
+          "driver_name": "finger3_joint2",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+          "limits": [
+            -0.495,
+            0.495
+          ],
+          "lower": -0.495,
+          "max_velocity": null,
+          "mjcf_name": "left_finger3_joint2",
+          "name": "finger3_joint2",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 0.495,
+          "urdf_name": "finger3_joint2"
+        },
+        {
+          "driver_name": "finger3_joint3",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+          "limits": [
+            -0.4932,
+            1.6272
+          ],
+          "lower": -0.4932,
+          "max_velocity": null,
+          "mjcf_name": "left_finger3_joint3",
+          "name": "finger3_joint3",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6272,
+          "urdf_name": "finger3_joint3"
+        },
+        {
+          "driver_name": "finger3_joint4",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+          "limits": [
+            -0.4932,
+            1.6272
+          ],
+          "lower": -0.4932,
+          "max_velocity": null,
+          "mjcf_name": "left_finger3_joint4",
+          "name": "finger3_joint4",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6272,
+          "urdf_name": "finger3_joint4"
+        },
+        {
+          "driver_name": "finger4_joint1",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+          "limits": [
+            -0.32695,
+            1.63595
+          ],
+          "lower": -0.32695,
+          "max_velocity": null,
+          "mjcf_name": "left_finger4_joint1",
+          "name": "finger4_joint1",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.63595,
+          "urdf_name": "finger4_joint1"
+        },
+        {
+          "driver_name": "finger4_joint2",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+          "limits": [
+            -0.495,
+            0.495
+          ],
+          "lower": -0.495,
+          "max_velocity": null,
+          "mjcf_name": "left_finger4_joint2",
+          "name": "finger4_joint2",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 0.495,
+          "urdf_name": "finger4_joint2"
+        },
+        {
+          "driver_name": "finger4_joint3",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+          "limits": [
+            -0.4932,
+            1.6272
+          ],
+          "lower": -0.4932,
+          "max_velocity": null,
+          "mjcf_name": "left_finger4_joint3",
+          "name": "finger4_joint3",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6272,
+          "urdf_name": "finger4_joint3"
+        },
+        {
+          "driver_name": "finger4_joint4",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+          "limits": [
+            -0.4932,
+            1.6272
+          ],
+          "lower": -0.4932,
+          "max_velocity": null,
+          "mjcf_name": "left_finger4_joint4",
+          "name": "finger4_joint4",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6272,
+          "urdf_name": "finger4_joint4"
+        },
+        {
+          "driver_name": "finger5_joint1",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+          "limits": [
+            -0.32695,
+            1.63595
+          ],
+          "lower": -0.32695,
+          "max_velocity": null,
+          "mjcf_name": "left_finger5_joint1",
+          "name": "finger5_joint1",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.63595,
+          "urdf_name": "finger5_joint1"
+        },
+        {
+          "driver_name": "finger5_joint2",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+          "limits": [
+            -0.495,
+            0.495
+          ],
+          "lower": -0.495,
+          "max_velocity": null,
+          "mjcf_name": "left_finger5_joint2",
+          "name": "finger5_joint2",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 0.495,
+          "urdf_name": "finger5_joint2"
+        },
+        {
+          "driver_name": "finger5_joint3",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+          "limits": [
+            -0.4932,
+            1.6272
+          ],
+          "lower": -0.4932,
+          "max_velocity": null,
+          "mjcf_name": "left_finger5_joint3",
+          "name": "finger5_joint3",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6272,
+          "urdf_name": "finger5_joint3"
+        },
+        {
+          "driver_name": "finger5_joint4",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+          "limits": [
+            -0.4932,
+            1.6272
+          ],
+          "lower": -0.4932,
+          "max_velocity": null,
+          "mjcf_name": "left_finger5_joint4",
+          "name": "finger5_joint4",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6272,
+          "urdf_name": "finger5_joint4"
+        }
+      ],
+      "right": [
+        {
+          "driver_name": "finger1_joint1",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_right.yaml",
+          "limits": [
+            -0.0448,
+            1.6508
+          ],
+          "lower": -0.0448,
+          "max_velocity": null,
+          "mjcf_name": "right_finger1_joint1",
+          "name": "finger1_joint1",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6508,
+          "urdf_name": "finger1_joint1"
+        },
+        {
+          "driver_name": "finger1_joint2",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_right.yaml",
+          "limits": [
+            -0.1659,
+            0.9339
+          ],
+          "lower": -0.1659,
+          "max_velocity": null,
+          "mjcf_name": "right_finger1_joint2",
+          "name": "finger1_joint2",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 0.9339,
+          "urdf_name": "finger1_joint2"
+        },
+        {
+          "driver_name": "finger1_joint3",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_right.yaml",
+          "limits": [
+            -0.4932,
+            1.6272
+          ],
+          "lower": -0.4932,
+          "max_velocity": null,
+          "mjcf_name": "right_finger1_joint3",
+          "name": "finger1_joint3",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6272,
+          "urdf_name": "finger1_joint3"
+        },
+        {
+          "driver_name": "finger1_joint4",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_right.yaml",
+          "limits": [
+            -0.4932,
+            1.6272
+          ],
+          "lower": -0.4932,
+          "max_velocity": null,
+          "mjcf_name": "right_finger1_joint4",
+          "name": "finger1_joint4",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6272,
+          "urdf_name": "finger1_joint4"
+        },
+        {
+          "driver_name": "finger2_joint1",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_right.yaml",
+          "limits": [
+            -0.32695,
+            1.63595
+          ],
+          "lower": -0.32695,
+          "max_velocity": null,
+          "mjcf_name": "right_finger2_joint1",
+          "name": "finger2_joint1",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.63595,
+          "urdf_name": "finger2_joint1"
+        },
+        {
+          "driver_name": "finger2_joint2",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_right.yaml",
+          "limits": [
+            -0.495,
+            0.495
+          ],
+          "lower": -0.495,
+          "max_velocity": null,
+          "mjcf_name": "right_finger2_joint2",
+          "name": "finger2_joint2",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 0.495,
+          "urdf_name": "finger2_joint2"
+        },
+        {
+          "driver_name": "finger2_joint3",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_right.yaml",
+          "limits": [
+            -0.4932,
+            1.6272
+          ],
+          "lower": -0.4932,
+          "max_velocity": null,
+          "mjcf_name": "right_finger2_joint3",
+          "name": "finger2_joint3",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6272,
+          "urdf_name": "finger2_joint3"
+        },
+        {
+          "driver_name": "finger2_joint4",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_right.yaml",
+          "limits": [
+            -0.4932,
+            1.6272
+          ],
+          "lower": -0.4932,
+          "max_velocity": null,
+          "mjcf_name": "right_finger2_joint4",
+          "name": "finger2_joint4",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6272,
+          "urdf_name": "finger2_joint4"
+        },
+        {
+          "driver_name": "finger3_joint1",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_right.yaml",
+          "limits": [
+            -0.32695,
+            1.63595
+          ],
+          "lower": -0.32695,
+          "max_velocity": null,
+          "mjcf_name": "right_finger3_joint1",
+          "name": "finger3_joint1",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.63595,
+          "urdf_name": "finger3_joint1"
+        },
+        {
+          "driver_name": "finger3_joint2",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_right.yaml",
+          "limits": [
+            -0.495,
+            0.495
+          ],
+          "lower": -0.495,
+          "max_velocity": null,
+          "mjcf_name": "right_finger3_joint2",
+          "name": "finger3_joint2",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 0.495,
+          "urdf_name": "finger3_joint2"
+        },
+        {
+          "driver_name": "finger3_joint3",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_right.yaml",
+          "limits": [
+            -0.4932,
+            1.6272
+          ],
+          "lower": -0.4932,
+          "max_velocity": null,
+          "mjcf_name": "right_finger3_joint3",
+          "name": "finger3_joint3",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6272,
+          "urdf_name": "finger3_joint3"
+        },
+        {
+          "driver_name": "finger3_joint4",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_right.yaml",
+          "limits": [
+            -0.4932,
+            1.6272
+          ],
+          "lower": -0.4932,
+          "max_velocity": null,
+          "mjcf_name": "right_finger3_joint4",
+          "name": "finger3_joint4",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6272,
+          "urdf_name": "finger3_joint4"
+        },
+        {
+          "driver_name": "finger4_joint1",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_right.yaml",
+          "limits": [
+            -0.32695,
+            1.63595
+          ],
+          "lower": -0.32695,
+          "max_velocity": null,
+          "mjcf_name": "right_finger4_joint1",
+          "name": "finger4_joint1",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.63595,
+          "urdf_name": "finger4_joint1"
+        },
+        {
+          "driver_name": "finger4_joint2",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_right.yaml",
+          "limits": [
+            -0.495,
+            0.495
+          ],
+          "lower": -0.495,
+          "max_velocity": null,
+          "mjcf_name": "right_finger4_joint2",
+          "name": "finger4_joint2",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 0.495,
+          "urdf_name": "finger4_joint2"
+        },
+        {
+          "driver_name": "finger4_joint3",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_right.yaml",
+          "limits": [
+            -0.4932,
+            1.6272
+          ],
+          "lower": -0.4932,
+          "max_velocity": null,
+          "mjcf_name": "right_finger4_joint3",
+          "name": "finger4_joint3",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6272,
+          "urdf_name": "finger4_joint3"
+        },
+        {
+          "driver_name": "finger4_joint4",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_right.yaml",
+          "limits": [
+            -0.4932,
+            1.6272
+          ],
+          "lower": -0.4932,
+          "max_velocity": null,
+          "mjcf_name": "right_finger4_joint4",
+          "name": "finger4_joint4",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6272,
+          "urdf_name": "finger4_joint4"
+        },
+        {
+          "driver_name": "finger5_joint1",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_right.yaml",
+          "limits": [
+            -0.32695,
+            1.63595
+          ],
+          "lower": -0.32695,
+          "max_velocity": null,
+          "mjcf_name": "right_finger5_joint1",
+          "name": "finger5_joint1",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.63595,
+          "urdf_name": "finger5_joint1"
+        },
+        {
+          "driver_name": "finger5_joint2",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_right.yaml",
+          "limits": [
+            -0.495,
+            0.495
+          ],
+          "lower": -0.495,
+          "max_velocity": null,
+          "mjcf_name": "right_finger5_joint2",
+          "name": "finger5_joint2",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 0.495,
+          "urdf_name": "finger5_joint2"
+        },
+        {
+          "driver_name": "finger5_joint3",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_right.yaml",
+          "limits": [
+            -0.4932,
+            1.6272
+          ],
+          "lower": -0.4932,
+          "max_velocity": null,
+          "mjcf_name": "right_finger5_joint3",
+          "name": "finger5_joint3",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6272,
+          "urdf_name": "finger5_joint3"
+        },
+        {
+          "driver_name": "finger5_joint4",
+          "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_right.yaml",
+          "limits": [
+            -0.4932,
+            1.6272
+          ],
+          "lower": -0.4932,
+          "max_velocity": null,
+          "mjcf_name": "right_finger5_joint4",
+          "name": "finger5_joint4",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.6272,
+          "urdf_name": "finger5_joint4"
+        }
+      ]
+    },
+    "joints": [
+      {
+        "driver_name": "finger1_joint1",
+        "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+        "limits": [
+          -0.0448,
+          1.6508
+        ],
+        "lower": -0.0448,
+        "max_velocity": null,
+        "mjcf_name": "left_finger1_joint1",
+        "name": "finger1_joint1",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.6508,
+        "urdf_name": "finger1_joint1"
+      },
+      {
+        "driver_name": "finger1_joint2",
+        "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+        "limits": [
+          -0.1659,
+          0.9339
+        ],
+        "lower": -0.1659,
+        "max_velocity": null,
+        "mjcf_name": "left_finger1_joint2",
+        "name": "finger1_joint2",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 0.9339,
+        "urdf_name": "finger1_joint2"
+      },
+      {
+        "driver_name": "finger1_joint3",
+        "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+        "limits": [
+          -0.4932,
+          1.6272
+        ],
+        "lower": -0.4932,
+        "max_velocity": null,
+        "mjcf_name": "left_finger1_joint3",
+        "name": "finger1_joint3",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.6272,
+        "urdf_name": "finger1_joint3"
+      },
+      {
+        "driver_name": "finger1_joint4",
+        "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+        "limits": [
+          -0.4932,
+          1.6272
+        ],
+        "lower": -0.4932,
+        "max_velocity": null,
+        "mjcf_name": "left_finger1_joint4",
+        "name": "finger1_joint4",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.6272,
+        "urdf_name": "finger1_joint4"
+      },
+      {
+        "driver_name": "finger2_joint1",
+        "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+        "limits": [
+          -0.32695,
+          1.63595
+        ],
+        "lower": -0.32695,
+        "max_velocity": null,
+        "mjcf_name": "left_finger2_joint1",
+        "name": "finger2_joint1",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.63595,
+        "urdf_name": "finger2_joint1"
+      },
+      {
+        "driver_name": "finger2_joint2",
+        "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+        "limits": [
+          -0.495,
+          0.495
+        ],
+        "lower": -0.495,
+        "max_velocity": null,
+        "mjcf_name": "left_finger2_joint2",
+        "name": "finger2_joint2",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 0.495,
+        "urdf_name": "finger2_joint2"
+      },
+      {
+        "driver_name": "finger2_joint3",
+        "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+        "limits": [
+          -0.4932,
+          1.6272
+        ],
+        "lower": -0.4932,
+        "max_velocity": null,
+        "mjcf_name": "left_finger2_joint3",
+        "name": "finger2_joint3",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.6272,
+        "urdf_name": "finger2_joint3"
+      },
+      {
+        "driver_name": "finger2_joint4",
+        "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+        "limits": [
+          -0.4932,
+          1.6272
+        ],
+        "lower": -0.4932,
+        "max_velocity": null,
+        "mjcf_name": "left_finger2_joint4",
+        "name": "finger2_joint4",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.6272,
+        "urdf_name": "finger2_joint4"
+      },
+      {
+        "driver_name": "finger3_joint1",
+        "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+        "limits": [
+          -0.32695,
+          1.63595
+        ],
+        "lower": -0.32695,
+        "max_velocity": null,
+        "mjcf_name": "left_finger3_joint1",
+        "name": "finger3_joint1",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.63595,
+        "urdf_name": "finger3_joint1"
+      },
+      {
+        "driver_name": "finger3_joint2",
+        "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+        "limits": [
+          -0.495,
+          0.495
+        ],
+        "lower": -0.495,
+        "max_velocity": null,
+        "mjcf_name": "left_finger3_joint2",
+        "name": "finger3_joint2",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 0.495,
+        "urdf_name": "finger3_joint2"
+      },
+      {
+        "driver_name": "finger3_joint3",
+        "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+        "limits": [
+          -0.4932,
+          1.6272
+        ],
+        "lower": -0.4932,
+        "max_velocity": null,
+        "mjcf_name": "left_finger3_joint3",
+        "name": "finger3_joint3",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.6272,
+        "urdf_name": "finger3_joint3"
+      },
+      {
+        "driver_name": "finger3_joint4",
+        "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+        "limits": [
+          -0.4932,
+          1.6272
+        ],
+        "lower": -0.4932,
+        "max_velocity": null,
+        "mjcf_name": "left_finger3_joint4",
+        "name": "finger3_joint4",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.6272,
+        "urdf_name": "finger3_joint4"
+      },
+      {
+        "driver_name": "finger4_joint1",
+        "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+        "limits": [
+          -0.32695,
+          1.63595
+        ],
+        "lower": -0.32695,
+        "max_velocity": null,
+        "mjcf_name": "left_finger4_joint1",
+        "name": "finger4_joint1",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.63595,
+        "urdf_name": "finger4_joint1"
+      },
+      {
+        "driver_name": "finger4_joint2",
+        "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+        "limits": [
+          -0.495,
+          0.495
+        ],
+        "lower": -0.495,
+        "max_velocity": null,
+        "mjcf_name": "left_finger4_joint2",
+        "name": "finger4_joint2",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 0.495,
+        "urdf_name": "finger4_joint2"
+      },
+      {
+        "driver_name": "finger4_joint3",
+        "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+        "limits": [
+          -0.4932,
+          1.6272
+        ],
+        "lower": -0.4932,
+        "max_velocity": null,
+        "mjcf_name": "left_finger4_joint3",
+        "name": "finger4_joint3",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.6272,
+        "urdf_name": "finger4_joint3"
+      },
+      {
+        "driver_name": "finger4_joint4",
+        "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+        "limits": [
+          -0.4932,
+          1.6272
+        ],
+        "lower": -0.4932,
+        "max_velocity": null,
+        "mjcf_name": "left_finger4_joint4",
+        "name": "finger4_joint4",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.6272,
+        "urdf_name": "finger4_joint4"
+      },
+      {
+        "driver_name": "finger5_joint1",
+        "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+        "limits": [
+          -0.32695,
+          1.63595
+        ],
+        "lower": -0.32695,
+        "max_velocity": null,
+        "mjcf_name": "left_finger5_joint1",
+        "name": "finger5_joint1",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.63595,
+        "urdf_name": "finger5_joint1"
+      },
+      {
+        "driver_name": "finger5_joint2",
+        "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+        "limits": [
+          -0.495,
+          0.495
+        ],
+        "lower": -0.495,
+        "max_velocity": null,
+        "mjcf_name": "left_finger5_joint2",
+        "name": "finger5_joint2",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 0.495,
+        "urdf_name": "finger5_joint2"
+      },
+      {
+        "driver_name": "finger5_joint3",
+        "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+        "limits": [
+          -0.4932,
+          1.6272
+        ],
+        "lower": -0.4932,
+        "max_velocity": null,
+        "mjcf_name": "left_finger5_joint3",
+        "name": "finger5_joint3",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.6272,
+        "urdf_name": "finger5_joint3"
+      },
+      {
+        "driver_name": "finger5_joint4",
+        "limit_source": "src/robots/wuji/morla_wuji_hand/config/components/wuji_left.yaml",
+        "limits": [
+          -0.4932,
+          1.6272
+        ],
+        "lower": -0.4932,
+        "max_velocity": null,
+        "mjcf_name": "left_finger5_joint4",
+        "name": "finger5_joint4",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.6272,
+        "urdf_name": "finger5_joint4"
+      }
+    ],
+    "kind": "actuator",
+    "operations": {
+      "disable": {
+        "moves": false,
+        "scope": "component"
+      },
+      "enable": {
+        "moves": false
+      },
+      "prepare": {
+        "moves": false
+      },
+      "stop": {
+        "moves": false
+      }
+    },
+    "plugin_id": "morla.wuji.hand",
+    "plugin_version": "1.0.0",
+    "ports": {
+      "joint_target": {
+        "codec": "numeric",
+        "dim": 20,
+        "direction": "input",
+        "dtype": "float64",
+        "semantic": "joint_targets",
+        "unit": "rad"
+      },
+      "position": {
+        "codec": "numeric",
+        "dim": 20,
+        "direction": "output",
+        "dtype": "float64",
+        "semantic": "joint_state",
+        "unit": "rad"
+      },
+      "position_target": {
+        "codec": "numeric",
+        "dim": 20,
+        "direction": "input",
+        "dtype": "float64",
+        "semantic": "joint_targets",
+        "unit": "rad"
+      },
+      "velocity": {
+        "codec": "numeric",
+        "dim": 20,
+        "direction": "output",
+        "dtype": "float64",
+        "semantic": "joint_velocity",
+        "unit": "rad/s"
+      }
+    },
+    "resources": {
+      "session_family": "morla.wuji.hand",
+      "sharing": "exclusive",
+      "stop_policy": "hold"
+    },
+    "source": {
+      "package": "morla_core",
+      "version": "1.0.0"
+    },
+    "validation_artifacts": [],
+    "web": {
+      "connection_fields": [
+        "filter_cutoff_freq",
+        "publish_rate",
+        "serial_number"
+      ],
+      "field_backends": {
+        "initial_positions": [
+          "fake",
+          "sim"
+        ]
+      },
+      "fields": [
+        "side",
+        "rate_hz",
+        "max_sample_age_ms",
+        "serial_number",
+        "publish_rate",
+        "filter_cutoff_freq",
+        "initial_positions",
+        "retarget_backend"
+      ],
+      "label": "Wuji 灵巧手"
+    }
+  },
+  {
+    "api_version": "1.0",
+    "backend_variants": {
+      "fake": {
+        "available": true
+      },
+      "real": {
+        "available": true
+      },
+      "sim": {
+        "available": true
+      }
+    },
+    "controller_types": {
+      "inputs": [
+        "hand_landmarks"
+      ],
+      "outputs": [
+        "joint_targets"
+      ],
+      "target_plugins": [
+        "morla.wuji.hand"
+      ]
+    },
+    "descriptor_version": 1,
+    "kind": "controller",
+    "plugin_id": "morla.wuji.retarget",
+    "plugin_version": "1.0.0",
+    "ports": {},
+    "web": {
+      "connection_fields": [
+        "address",
+        "baud_rate",
+        "baudrate",
+        "board_cmd_port",
+        "board_scope_verified",
+        "can_channel",
+        "can_interface",
+        "control_board_ip",
+        "device_path",
+        "filter_cutoff_freq",
+        "firmware_version",
+        "hand_id",
+        "host",
+        "initial_position",
+        "input_topic",
+        "local_ip",
+        "local_port",
+        "native_j7_first",
+        "port",
+        "port_name",
+        "publish_rate",
+        "serial_number",
+        "source_namespace",
+        "tcp_port",
+        "udp_port",
+        "unselected_joints_policy",
+        "workpos_waypoints_deg"
+      ],
+      "field_backends": {
+        "initial_positions": [
+          "fake",
+          "sim"
+        ]
+      },
+      "label": "Wuji 手势重定向"
+    }
+  }
+]

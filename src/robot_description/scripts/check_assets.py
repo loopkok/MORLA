@@ -9,6 +9,7 @@ import sys
 
 import yaml
 from ament_index_python.packages import get_package_share_directory
+from morla_core.resource_locator import legacy_asset_owner, resolve_plugin_resource
 
 
 def fail(message: str) -> None:
@@ -54,38 +55,35 @@ def main(argv: list[str] | None = None) -> int:
         if not isinstance(mid, str) or not mid or mid in by_id:
             fail(f"invalid or duplicate model_id {mid!r}")
         by_id[mid] = model
+
+    def checked_path(relative: Path) -> Path:
+        if relative.is_absolute() or '..' in relative.parts:
+            fail(f"asset path escapes package: {relative}")
+        path = (raw_share / relative).resolve()
+        if not any(path.is_relative_to(root) for root in (share, source_share) if root is not None):
+            owner = legacy_asset_owner(relative.as_posix())
+            if not owner or path != resolve_plugin_resource(owner, relative.as_posix()):
+                fail(f"asset symlink is outside its declared owner: {relative}")
+        if not path.is_file():
+            fail(f"missing asset: {relative}")
+        return path
+
     for model in models:
         if not model.get("path"):
             continue
         rel = Path(model["path"])
-        if rel.is_absolute() or ".." in rel.parts:
-            fail(f"model path escapes package: {model['model_id']} -> {rel}")
-        lexical_path = raw_share / rel
-        path = lexical_path.resolve()
-        allowed_root = source_share if source_share and path.is_relative_to(source_share) else share
-        if not path.is_relative_to(allowed_root) or not path.is_file():
-            fail(f"model file missing/outside share: {model['model_id']} -> {rel}")
+        path = checked_path(rel)
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         if digest != model.get("target_sha256"):
             fail(f"target hash mismatch: {model['model_id']} -> {rel}")
         for mesh in model.get("mesh_closure", []):
             mesh_rel = Path(mesh["path"])
-            if mesh_rel.is_absolute() or ".." in mesh_rel.parts:
-                fail(f"mesh path escapes package: {model['model_id']} -> {mesh_rel}")
-            mesh_path = (raw_share / mesh_rel).resolve()
-            allowed_root = source_share if source_share and mesh_path.is_relative_to(source_share) else share
-            if not mesh_path.is_relative_to(allowed_root) or not mesh_path.is_file():
-                fail(f"mesh missing/outside share: {model['model_id']} -> {mesh_rel}")
+            mesh_path = checked_path(mesh_rel)
             if hashlib.sha256(mesh_path.read_bytes()).hexdigest() != mesh.get("sha256"):
                 fail(f"mesh hash mismatch: {model['model_id']} -> {mesh_rel}")
     for asset in manifest.get("assets", []):
         rel = Path(asset["path"])
-        if rel.is_absolute() or ".." in rel.parts:
-            fail(f"asset path escapes package: {rel}")
-        path = (raw_share / rel).resolve()
-        allowed_root = source_share if source_share and path.is_relative_to(source_share) else share
-        if not path.is_relative_to(allowed_root) or not path.is_file():
-            fail(f"asset missing/outside share: {rel}")
+        path = checked_path(rel)
         if hashlib.sha256(path.read_bytes()).hexdigest() != asset.get("target_sha256"):
             fail(f"asset hash mismatch: {rel}")
     profile_ids = set(by_id)

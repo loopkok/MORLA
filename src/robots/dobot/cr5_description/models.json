@@ -1,0 +1,25 @@
+[
+  {
+    "model_id": "cr5_arm",
+    "path": "urdf/cr5/cr5.urdf",
+    "format": "urdf",
+    "sha256": "bf3df73a243f8dff6b1f4810b340a661780e3dd27f0bfbbfb3ec8d99ac7d5a73",
+    "plugins": [
+      "morla.dobot.cr5@1.0.0"
+    ],
+    "license": "MIT",
+    "source_path": "/Users/a1234/Desktop/CR5机械臂/robot-descriptions-dobot/cr5_description/xacro/arm.xacro",
+    "source_sha256": "ec6d8485fb8e97d4c616be4ae0ad5054bfea8fad0d2ba3e5b7c580a79d834c30"
+  },
+  {
+    "model_id": "cr5_arm",
+    "path": "mjcf/cr5/cr5.xml",
+    "format": "mjcf",
+    "sha256": "dff8e8671b29f95c4be344eaf4674579480c7c89a943b611e6f5997014ce6bc5",
+    "plugins": [
+      "morla.dobot.cr5@1.0.0"
+    ],
+    "license": "MIT",
+    "source_path": "cr5_description/urdf/cr5/cr5.urdf"
+  }
+]

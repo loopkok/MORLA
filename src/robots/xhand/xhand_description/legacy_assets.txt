@@ -1,0 +1,8 @@
+config/tactile_points
+docs/XHAND1_tactile_sensor.pdf
+docs/xhand1-tactile-sim-params.md
+meshes/xhand
+scripts/generate_xhand_tactile_points.py
+urdf/xhand
+meshes/nero/left_hand
+meshes/nero/right_hand

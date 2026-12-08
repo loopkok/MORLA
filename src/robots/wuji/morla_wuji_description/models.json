@@ -1,0 +1,74 @@
+[
+  {
+    "model_id": "wuji_left_hand",
+    "path": "urdf/wuji/wujihand_left.urdf",
+    "format": "urdf",
+    "sha256": "d023f7fd6c2397aca3362d3bba7e039d3f7c9ba237ecf781ebf445a043153aec",
+    "plugins": [
+      "morla.wuji.hand@1.0.0"
+    ],
+    "license": "MIT",
+    "source_path": "astral_ws/src/wujihand_retargeting/urdf/wujihand_left.urdf",
+    "source_sha256": "88617ad60afbc344a4d9282418d00ecebba4ee5d37070859438d7ecac23a1cf8"
+  },
+  {
+    "model_id": "wuji_left_retarget",
+    "path": "urdf/wuji/wujihand_left.urdf",
+    "format": "urdf",
+    "sha256": "d023f7fd6c2397aca3362d3bba7e039d3f7c9ba237ecf781ebf445a043153aec",
+    "plugins": [
+      "morla.wuji.hand@1.0.0"
+    ],
+    "license": "MIT",
+    "source_path": "astral_ws/src/wujihand_retargeting/urdf/wujihand_left.urdf",
+    "source_sha256": "88617ad60afbc344a4d9282418d00ecebba4ee5d37070859438d7ecac23a1cf8"
+  },
+  {
+    "model_id": "wuji_left_sim",
+    "path": "mjcf/wuji/left.xml",
+    "format": "mjcf",
+    "sha256": "731e50dc38a12441a0a381ff88a6d9738bfd1ed1bc42f413a3d725c42e158b6a",
+    "plugins": [
+      "morla.wuji.hand@1.0.0"
+    ],
+    "license": "MIT",
+    "source_path": "astral_ws/src/wujihand_mujoco_sim/assets/mjcf/left.xml",
+    "source_sha256": "db34337059253be5e690ab48c694da02a54d1aeded756117cf039ca21dade746"
+  },
+  {
+    "model_id": "wuji_right_hand",
+    "path": "urdf/wuji/wujihand_right.urdf",
+    "format": "urdf",
+    "sha256": "f87d68e5383452a1fd59007911827a0cd28916c09e0ece4a2a298672e09a647a",
+    "plugins": [
+      "morla.wuji.hand@1.0.0"
+    ],
+    "license": "MIT",
+    "source_path": "astral_ws/src/wujihand_retargeting/urdf/wujihand_right.urdf",
+    "source_sha256": "f87d68e5383452a1fd59007911827a0cd28916c09e0ece4a2a298672e09a647a"
+  },
+  {
+    "model_id": "wuji_right_retarget",
+    "path": "urdf/wuji/wujihand_right.urdf",
+    "format": "urdf",
+    "sha256": "f87d68e5383452a1fd59007911827a0cd28916c09e0ece4a2a298672e09a647a",
+    "plugins": [
+      "morla.wuji.hand@1.0.0"
+    ],
+    "license": "MIT",
+    "source_path": "astral_ws/src/wujihand_retargeting/urdf/wujihand_right.urdf",
+    "source_sha256": "f87d68e5383452a1fd59007911827a0cd28916c09e0ece4a2a298672e09a647a"
+  },
+  {
+    "model_id": "wuji_right_sim",
+    "path": "mjcf/wuji/right.xml",
+    "format": "mjcf",
+    "sha256": "9421a32c5c18230fb205bf141e3f73e5bf1f698ea40a56149e78089f0b7cd05e",
+    "plugins": [
+      "morla.wuji.hand@1.0.0"
+    ],
+    "license": "MIT",
+    "source_path": "astral_ws/src/wujihand_mujoco_sim/assets/mjcf/right.xml",
+    "source_sha256": "534de028fe93968bcbc8e59ee85eadb1a22c04717efb433221deff3273cd46a6"
+  }
+]

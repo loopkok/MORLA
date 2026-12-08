@@ -790,7 +790,7 @@ bash scripts/test_ros.sh
 3. **元数据参数不保证生效。** 当前旧SDL GamepadAdapter分支默认deadzone=0.08，兼容归一化器仍使用默认阈值；新 SDL 进程工厂已将实例 deadzone/device_name 传给采集节点，两个阈值与最终参数须分别核验；Vader插件使用自己冻结的输入参数传入公共归一化器；BindingController 默认 250 ms；CR5 VR 接入时已将 binding.max_age_ms 接入组合宿主。runtime 默认反馈新鲜度为 500 ms，不能假定端口 max_age_ms 自动改变它。按现场需求补接并做参数生效测试，不直接修改冻结 snapshot 绕过校验。
 4. **插件预检仅提供元数据结论。** CR5/LoopHand 接入时已补充外部 real adapter entry point 检查，不再把直接 TCP/串口插件一律按内置 ROS 品牌处理；该分支仍不加载插件、不验证设备或其全部依赖，报告 dependencies_unchecked。输入 descriptor 的 real available 也不能当作完整输入可用性判断。安装后应验证实际加载、依赖和设备反馈，更不能靠改 backend=fake 绕过。
 5. **资源声明与实际锁需核验。** 编译器检查 resources 列表；当前 RuntimeSession.start 主要按 DeviceSession.resource_key 获取设备锁，并持有独占 host lane。一个插件涉及多个物理资源时要核实实际覆盖，不能只写 resources 列表就宣称全部锁住。主机锁也不能替代远端控制器/其他主机的访问协调。
-6. **IK 与仿真分开接入。** IK 支持 morla.kinematics 工厂或 adapter 提供对象；Nero/Astral/CR5 已注册。新 MJCF 仍需资产/场景构建接线；安装 URDF 不会自动生成求解器或仿真场景。
+6. **IK 与仿真分开接入。** IK 支持 morla.kinematics 工厂或 adapter 提供对象；Nero/Astral/CR5 已注册。设备描述符可声明 MJCF 所在的资源包、包内路径、根坐标系和关节映射。安装 URDF 后仍需分别声明求解器与仿真能力。
 7. **安装图不自动生成全部控制参数。** geometry_hash、mounts、calibrations 会冻结，但 IK 参数推导和现场验证仍需完成。七/十六元素数据通过编译不等于安装物理正确。
 8. **通用力控/触觉闭环尚未完成。** 组合宿主发 position，编译器 capture action 主要生成 absolute_position/closure_ratio，当前回退后的网关不统一执行关节单位/位置范围校验，设备 adapter 的实际检查须分别记录。新增模式应贯穿完整链路，不能只增加 command_modes。
 9. **同步与控制组仍有限。** 当前编译只支持 best_effort 和 stop_group；runtime 只有一份主要 lease，故障停止可能覆盖整会话执行器。当前回退后不再按 health 过期自动执行 group-stop；capture 的 required 标志不能当成运行时故障隔离策略。不能宣称多独立操作者并行控制或严格跨设备同步；控制组与部分失效实际作用域需要验收。
@@ -804,7 +804,7 @@ bash scripts/test_ros.sh
 
 目标主机编译、安装、ROS fake与逐设备真机验收按[主机测试手册](testing/host_build_and_hardware_acceptance.md)执行，使用[报告模板](testing/host_acceptance_report_template.md)留证；该手册区分当前已验证与待执行范围，不代替本指南的接入接口要求。
 
-已按本指南独立接入：[Vader 5 Pro输入](integrations/vader5.md)、[Jodell EPG50-060](integrations/epg50_060.md)、[CR5](integrations/cr5.md)、[Aero Hand Open](integrations/loophand.md)；CR5 另有 [右手柄/右手 VR 链路](integrations/cr5_vr.md)，使用独立 URDF / Pinocchio 本地 IK，纯本体资源位于统一 robot_description；软件已接通、实机待验收；[组合示例](../examples/cr5_loophand/README.md) 只引用两包的组件。验收记录保留当前真实手只读及停止/watchdog 限制。
+已按本指南独立接入：[Vader 5 Pro输入](integrations/vader5.md)、[Jodell EPG50-060](integrations/epg50_060.md)、[CR5](integrations/cr5.md)、[Aero Hand Open](integrations/loophand.md)；CR5 另有 [右手柄/右手 VR 链路](integrations/cr5_vr.md)，使用独立 URDF / Pinocchio 本地 IK，纯本体资源位于独立的 cr5_description；软件已接通、实机待验收；[组合示例](../examples/cr5_loophand/README.md) 只引用两包的组件。验收记录保留当前真实手只读及停止/watchdog 限制。
 
 建议每台/类新设备在 `docs/integrations/<device>.md` 留下以下记录；该目录是建议交付位置，按实际项目组织创建。
 
@@ -848,6 +848,19 @@ bash scripts/test_ros.sh
 ```
 
 交付时同时提供可安装插件包、可编译 Assembly、脱敏 Deployment、所需模型/标定格式、测试与证据、操作说明及本指南涉及部分的更新。后续接入以“本指南要求 + 当时源码契约 + 本设备验收记录”共同作为依据。
+
+## 机器人描述包与模型查询
+
+把 URDF、MJCF、网格、模型生成器及来源记录放在设备自己的描述包。独立 ROS 描述包安装 `models.json`，并在 ament 索引 `morla_models` 下以包名注册该文件的包内相对路径。清单每项包含 `model_id`、`format` 和 `path`，可声明 `sha256`、`side` 和关联的 `plugins`。参考 [FR3 清单](../src/robots/fairino/fr3_description/models.json)。同一个设备的 URDF 和 MJCF 可以共用模型 ID，通过格式区分。
+
+Python wheel 可在现有静态组件描述符中通过 `geometry.simulation` 或 `geometry.kinematics` 声明资源包名和相对路径，模型文件随 wheel 安装。仿真装配从描述符读取根坐标系和关节映射。支持的后端由插件声明，预检在设备连接前验证仿真模型引用。参考 [外部 wheel 示例](../examples/external_components/README.md)。
+
+```bash
+morla-runtime --models --model-plugin morla.fairino.fr3 --model-format mjcf
+morla-runtime --models --model-package cr5_description --model-id cr5_arm
+```
+
+旧 Profile 与 `package://robot_description/` 继续由兼容包提供原有文件视图。修改设备资产时，应在所属描述包内更新模型及摘要。几何或关节契约变化需要按设备版本发布。见 [机器人接入与模型资产统一计划](architecture_refactor/ROBOT_DESCRIPTION_UNIFICATION_PLAN.md)。
 
 ## 本文核验记录
 

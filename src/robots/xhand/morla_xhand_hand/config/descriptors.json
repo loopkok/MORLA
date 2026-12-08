@@ -1,0 +1,893 @@
+[
+  {
+    "api_version": "1.0",
+    "backend_variants": {
+      "fake": {
+        "available": true,
+        "validation_level": "protocol"
+      },
+      "real": {
+        "available": true,
+        "requires": [
+          "rclpy",
+          "ROS Humble",
+          "native driver package",
+          "vendor SDK"
+        ],
+        "validation_level": "requires_ros_sdk"
+      },
+      "sim": {
+        "available": true,
+        "requires": [
+          "mujoco",
+          "robot_description_assets"
+        ],
+        "validation_level": "legacy_asset_dynamics_collision_unverified"
+      }
+    },
+    "command_modes": [
+      "position"
+    ],
+    "configuration_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "board_scope_verified": {
+          "type": "boolean"
+        },
+        "can_channel": {
+          "type": "string"
+        },
+        "control_board_ip": {
+          "type": "string"
+        },
+        "device_id": {
+          "type": "string"
+        },
+        "enable_thumb_fix": {
+          "type": "boolean"
+        },
+        "hand_id": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "index_bend_sign": {
+          "enum": [
+            -1,
+            1
+          ],
+          "type": "number"
+        },
+        "initial_position": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "initial_positions": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 12,
+          "minItems": 12,
+          "type": "array"
+        },
+        "local_port": {
+          "maximum": 65535,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "max_sample_age_ms": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "port_name": {
+          "type": "string"
+        },
+        "preprocess_mode": {
+          "enum": [
+            "legacy_xhand",
+            "legacy_xhand_pinky"
+          ],
+          "type": "string"
+        },
+        "rate_hz": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "retarget_backend": {
+          "enum": [
+            "official",
+            "dexpilot"
+          ],
+          "type": "string"
+        },
+        "serial_number": {
+          "type": "string"
+        },
+        "side": {
+          "enum": [
+            "left",
+            "right"
+          ],
+          "type": "string"
+        },
+        "unselected_joints_policy": {
+          "enum": [
+            "disabled",
+            "held"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "defaults": {
+      "rate_hz": 100
+    },
+    "descriptor_version": 1,
+    "geometry": {
+      "asset_path": "src/robot_description/mjcf/xnero/xnero_dual.xml",
+      "asset_sha256": "65c20680ae40c09576da3302460c94cb7b032ab5d2fb778b639c42863634ff88",
+      "calibration_required": true,
+      "collision_verified": false,
+      "frames": [
+        "base",
+        "flange",
+        "mount",
+        "optical"
+      ],
+      "simulation": {
+        "body_contains": "_hand_",
+        "extract_children": true,
+        "flange_body": "{side}_hand_mount",
+        "geom_mesh_contains": [
+          "hand",
+          "connector"
+        ],
+        "package": "robot_description",
+        "path": "mjcf/xnero/xnero_dual.xml",
+        "root_body": "{side}_link7",
+        "wrapper_name": "{side}_hand_mount"
+      },
+      "verification_level": "legacy_asset_kinematics"
+    },
+    "joint_variants": {
+      "left": [
+        {
+          "driver_name": "thumb_bend_joint",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+          "limits": [
+            0.0,
+            1.5707963267948966
+          ],
+          "lower": 0.0,
+          "max_velocity": null,
+          "mjcf_name": "left_hand_thumb_bend_joint",
+          "name": "thumb_bend_joint",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.5707963267948966,
+          "urdf_name": "thumb_bend_joint"
+        },
+        {
+          "driver_name": "thumb_rota_joint1",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+          "limits": [
+            -1.0471975511965976,
+            1.5707963267948966
+          ],
+          "lower": -1.0471975511965976,
+          "max_velocity": null,
+          "mjcf_name": "left_hand_thumb_rota_joint1",
+          "name": "thumb_rota_joint1",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.5707963267948966,
+          "urdf_name": "thumb_rota_joint1"
+        },
+        {
+          "driver_name": "thumb_rota_joint2",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+          "limits": [
+            0.0,
+            1.5707963267948966
+          ],
+          "lower": 0.0,
+          "max_velocity": null,
+          "mjcf_name": "left_hand_thumb_rota_joint2",
+          "name": "thumb_rota_joint2",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.5707963267948966,
+          "urdf_name": "thumb_rota_joint2"
+        },
+        {
+          "driver_name": "index_bend_joint",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+          "limits": [
+            -0.08726646259971647,
+            0.29670597283903605
+          ],
+          "lower": -0.08726646259971647,
+          "max_velocity": null,
+          "mjcf_name": "left_hand_index_bend_joint",
+          "name": "index_bend_joint",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 0.29670597283903605,
+          "urdf_name": "index_bend_joint"
+        },
+        {
+          "driver_name": "index_joint1",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+          "limits": [
+            0.0,
+            1.9198621771937625
+          ],
+          "lower": 0.0,
+          "max_velocity": null,
+          "mjcf_name": "left_hand_index_joint1",
+          "name": "index_joint1",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.9198621771937625,
+          "urdf_name": "index_joint1"
+        },
+        {
+          "driver_name": "index_joint2",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+          "limits": [
+            0.0,
+            1.9198621771937625
+          ],
+          "lower": 0.0,
+          "max_velocity": null,
+          "mjcf_name": "left_hand_index_joint2",
+          "name": "index_joint2",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.9198621771937625,
+          "urdf_name": "index_joint2"
+        },
+        {
+          "driver_name": "mid_joint1",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+          "limits": [
+            0.0,
+            1.9198621771937625
+          ],
+          "lower": 0.0,
+          "max_velocity": null,
+          "mjcf_name": "left_hand_mid_joint1",
+          "name": "mid_joint1",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.9198621771937625,
+          "urdf_name": "mid_joint1"
+        },
+        {
+          "driver_name": "mid_joint2",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+          "limits": [
+            0.0,
+            1.9198621771937625
+          ],
+          "lower": 0.0,
+          "max_velocity": null,
+          "mjcf_name": "left_hand_mid_joint2",
+          "name": "mid_joint2",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.9198621771937625,
+          "urdf_name": "mid_joint2"
+        },
+        {
+          "driver_name": "ring_joint1",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+          "limits": [
+            0.0,
+            1.9198621771937625
+          ],
+          "lower": 0.0,
+          "max_velocity": null,
+          "mjcf_name": "left_hand_ring_joint1",
+          "name": "ring_joint1",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.9198621771937625,
+          "urdf_name": "ring_joint1"
+        },
+        {
+          "driver_name": "ring_joint2",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+          "limits": [
+            0.0,
+            1.9198621771937625
+          ],
+          "lower": 0.0,
+          "max_velocity": null,
+          "mjcf_name": "left_hand_ring_joint2",
+          "name": "ring_joint2",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.9198621771937625,
+          "urdf_name": "ring_joint2"
+        },
+        {
+          "driver_name": "pinky_joint1",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+          "limits": [
+            0.0,
+            1.9198621771937625
+          ],
+          "lower": 0.0,
+          "max_velocity": null,
+          "mjcf_name": "left_hand_pinky_joint1",
+          "name": "pinky_joint1",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.9198621771937625,
+          "urdf_name": "pinky_joint1"
+        },
+        {
+          "driver_name": "pinky_joint2",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+          "limits": [
+            0.0,
+            1.9198621771937625
+          ],
+          "lower": 0.0,
+          "max_velocity": null,
+          "mjcf_name": "left_hand_pinky_joint2",
+          "name": "pinky_joint2",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.9198621771937625,
+          "urdf_name": "pinky_joint2"
+        }
+      ],
+      "right": [
+        {
+          "driver_name": "thumb_bend_joint",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_right.yaml",
+          "limits": [
+            0.0,
+            1.5707963267948966
+          ],
+          "lower": 0.0,
+          "max_velocity": null,
+          "mjcf_name": "right_hand_thumb_bend_joint",
+          "name": "thumb_bend_joint",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.5707963267948966,
+          "urdf_name": "thumb_bend_joint"
+        },
+        {
+          "driver_name": "thumb_rota_joint1",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_right.yaml",
+          "limits": [
+            -1.0471975511965976,
+            1.5707963267948966
+          ],
+          "lower": -1.0471975511965976,
+          "max_velocity": null,
+          "mjcf_name": "right_hand_thumb_rota_joint1",
+          "name": "thumb_rota_joint1",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.5707963267948966,
+          "urdf_name": "thumb_rota_joint1"
+        },
+        {
+          "driver_name": "thumb_rota_joint2",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_right.yaml",
+          "limits": [
+            0.0,
+            1.5707963267948966
+          ],
+          "lower": 0.0,
+          "max_velocity": null,
+          "mjcf_name": "right_hand_thumb_rota_joint2",
+          "name": "thumb_rota_joint2",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.5707963267948966,
+          "urdf_name": "thumb_rota_joint2"
+        },
+        {
+          "driver_name": "index_bend_joint",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_right.yaml",
+          "limits": [
+            -0.08726646259971647,
+            0.29670597283903605
+          ],
+          "lower": -0.08726646259971647,
+          "max_velocity": null,
+          "mjcf_name": "right_hand_index_bend_joint",
+          "name": "index_bend_joint",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 0.29670597283903605,
+          "urdf_name": "index_bend_joint"
+        },
+        {
+          "driver_name": "index_joint1",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_right.yaml",
+          "limits": [
+            0.0,
+            1.9198621771937625
+          ],
+          "lower": 0.0,
+          "max_velocity": null,
+          "mjcf_name": "right_hand_index_joint1",
+          "name": "index_joint1",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.9198621771937625,
+          "urdf_name": "index_joint1"
+        },
+        {
+          "driver_name": "index_joint2",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_right.yaml",
+          "limits": [
+            0.0,
+            1.9198621771937625
+          ],
+          "lower": 0.0,
+          "max_velocity": null,
+          "mjcf_name": "right_hand_index_joint2",
+          "name": "index_joint2",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.9198621771937625,
+          "urdf_name": "index_joint2"
+        },
+        {
+          "driver_name": "mid_joint1",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_right.yaml",
+          "limits": [
+            0.0,
+            1.9198621771937625
+          ],
+          "lower": 0.0,
+          "max_velocity": null,
+          "mjcf_name": "right_hand_mid_joint1",
+          "name": "mid_joint1",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.9198621771937625,
+          "urdf_name": "mid_joint1"
+        },
+        {
+          "driver_name": "mid_joint2",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_right.yaml",
+          "limits": [
+            0.0,
+            1.9198621771937625
+          ],
+          "lower": 0.0,
+          "max_velocity": null,
+          "mjcf_name": "right_hand_mid_joint2",
+          "name": "mid_joint2",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.9198621771937625,
+          "urdf_name": "mid_joint2"
+        },
+        {
+          "driver_name": "ring_joint1",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_right.yaml",
+          "limits": [
+            0.0,
+            1.9198621771937625
+          ],
+          "lower": 0.0,
+          "max_velocity": null,
+          "mjcf_name": "right_hand_ring_joint1",
+          "name": "ring_joint1",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.9198621771937625,
+          "urdf_name": "ring_joint1"
+        },
+        {
+          "driver_name": "ring_joint2",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_right.yaml",
+          "limits": [
+            0.0,
+            1.9198621771937625
+          ],
+          "lower": 0.0,
+          "max_velocity": null,
+          "mjcf_name": "right_hand_ring_joint2",
+          "name": "ring_joint2",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.9198621771937625,
+          "urdf_name": "ring_joint2"
+        },
+        {
+          "driver_name": "pinky_joint1",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_right.yaml",
+          "limits": [
+            0.0,
+            1.9198621771937625
+          ],
+          "lower": 0.0,
+          "max_velocity": null,
+          "mjcf_name": "right_hand_pinky_joint1",
+          "name": "pinky_joint1",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.9198621771937625,
+          "urdf_name": "pinky_joint1"
+        },
+        {
+          "driver_name": "pinky_joint2",
+          "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_right.yaml",
+          "limits": [
+            0.0,
+            1.9198621771937625
+          ],
+          "lower": 0.0,
+          "max_velocity": null,
+          "mjcf_name": "right_hand_pinky_joint2",
+          "name": "pinky_joint2",
+          "type": "revolute",
+          "unit": "rad",
+          "upper": 1.9198621771937625,
+          "urdf_name": "pinky_joint2"
+        }
+      ]
+    },
+    "joints": [
+      {
+        "driver_name": "thumb_bend_joint",
+        "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+        "limits": [
+          0.0,
+          1.5707963267948966
+        ],
+        "lower": 0.0,
+        "max_velocity": null,
+        "mjcf_name": "left_hand_thumb_bend_joint",
+        "name": "thumb_bend_joint",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.5707963267948966,
+        "urdf_name": "thumb_bend_joint"
+      },
+      {
+        "driver_name": "thumb_rota_joint1",
+        "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+        "limits": [
+          -1.0471975511965976,
+          1.5707963267948966
+        ],
+        "lower": -1.0471975511965976,
+        "max_velocity": null,
+        "mjcf_name": "left_hand_thumb_rota_joint1",
+        "name": "thumb_rota_joint1",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.5707963267948966,
+        "urdf_name": "thumb_rota_joint1"
+      },
+      {
+        "driver_name": "thumb_rota_joint2",
+        "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+        "limits": [
+          0.0,
+          1.5707963267948966
+        ],
+        "lower": 0.0,
+        "max_velocity": null,
+        "mjcf_name": "left_hand_thumb_rota_joint2",
+        "name": "thumb_rota_joint2",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.5707963267948966,
+        "urdf_name": "thumb_rota_joint2"
+      },
+      {
+        "driver_name": "index_bend_joint",
+        "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+        "limits": [
+          -0.08726646259971647,
+          0.29670597283903605
+        ],
+        "lower": -0.08726646259971647,
+        "max_velocity": null,
+        "mjcf_name": "left_hand_index_bend_joint",
+        "name": "index_bend_joint",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 0.29670597283903605,
+        "urdf_name": "index_bend_joint"
+      },
+      {
+        "driver_name": "index_joint1",
+        "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+        "limits": [
+          0.0,
+          1.9198621771937625
+        ],
+        "lower": 0.0,
+        "max_velocity": null,
+        "mjcf_name": "left_hand_index_joint1",
+        "name": "index_joint1",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.9198621771937625,
+        "urdf_name": "index_joint1"
+      },
+      {
+        "driver_name": "index_joint2",
+        "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+        "limits": [
+          0.0,
+          1.9198621771937625
+        ],
+        "lower": 0.0,
+        "max_velocity": null,
+        "mjcf_name": "left_hand_index_joint2",
+        "name": "index_joint2",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.9198621771937625,
+        "urdf_name": "index_joint2"
+      },
+      {
+        "driver_name": "mid_joint1",
+        "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+        "limits": [
+          0.0,
+          1.9198621771937625
+        ],
+        "lower": 0.0,
+        "max_velocity": null,
+        "mjcf_name": "left_hand_mid_joint1",
+        "name": "mid_joint1",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.9198621771937625,
+        "urdf_name": "mid_joint1"
+      },
+      {
+        "driver_name": "mid_joint2",
+        "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+        "limits": [
+          0.0,
+          1.9198621771937625
+        ],
+        "lower": 0.0,
+        "max_velocity": null,
+        "mjcf_name": "left_hand_mid_joint2",
+        "name": "mid_joint2",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.9198621771937625,
+        "urdf_name": "mid_joint2"
+      },
+      {
+        "driver_name": "ring_joint1",
+        "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+        "limits": [
+          0.0,
+          1.9198621771937625
+        ],
+        "lower": 0.0,
+        "max_velocity": null,
+        "mjcf_name": "left_hand_ring_joint1",
+        "name": "ring_joint1",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.9198621771937625,
+        "urdf_name": "ring_joint1"
+      },
+      {
+        "driver_name": "ring_joint2",
+        "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+        "limits": [
+          0.0,
+          1.9198621771937625
+        ],
+        "lower": 0.0,
+        "max_velocity": null,
+        "mjcf_name": "left_hand_ring_joint2",
+        "name": "ring_joint2",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.9198621771937625,
+        "urdf_name": "ring_joint2"
+      },
+      {
+        "driver_name": "pinky_joint1",
+        "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+        "limits": [
+          0.0,
+          1.9198621771937625
+        ],
+        "lower": 0.0,
+        "max_velocity": null,
+        "mjcf_name": "left_hand_pinky_joint1",
+        "name": "pinky_joint1",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.9198621771937625,
+        "urdf_name": "pinky_joint1"
+      },
+      {
+        "driver_name": "pinky_joint2",
+        "limit_source": "src/robots/xhand/morla_xhand_hand/config/components/xhand_left.yaml",
+        "limits": [
+          0.0,
+          1.9198621771937625
+        ],
+        "lower": 0.0,
+        "max_velocity": null,
+        "mjcf_name": "left_hand_pinky_joint2",
+        "name": "pinky_joint2",
+        "type": "revolute",
+        "unit": "rad",
+        "upper": 1.9198621771937625,
+        "urdf_name": "pinky_joint2"
+      }
+    ],
+    "kind": "actuator",
+    "operations": {
+      "disable": {
+        "moves": false,
+        "scope": "component"
+      },
+      "enable": {
+        "moves": false
+      },
+      "prepare": {
+        "moves": false
+      },
+      "stop": {
+        "moves": false
+      }
+    },
+    "plugin_id": "morla.xhand.hand",
+    "plugin_version": "1.0.0",
+    "ports": {
+      "joint_target": {
+        "codec": "numeric",
+        "dim": 12,
+        "direction": "input",
+        "dtype": "float64",
+        "semantic": "joint_targets",
+        "unit": "rad"
+      },
+      "position": {
+        "codec": "numeric",
+        "dim": 12,
+        "direction": "output",
+        "dtype": "float64",
+        "semantic": "joint_state",
+        "unit": "rad"
+      },
+      "position_target": {
+        "codec": "numeric",
+        "dim": 12,
+        "direction": "input",
+        "dtype": "float64",
+        "semantic": "joint_targets",
+        "unit": "rad"
+      },
+      "velocity": {
+        "codec": "numeric",
+        "dim": 12,
+        "direction": "output",
+        "dtype": "float64",
+        "semantic": "joint_velocity",
+        "unit": "rad/s"
+      }
+    },
+    "resources": {
+      "session_family": "morla.xhand.hand",
+      "sharing": "exclusive",
+      "stop_policy": "hold"
+    },
+    "source": {
+      "package": "morla_core",
+      "version": "1.0.0"
+    },
+    "validation_artifacts": [],
+    "web": {
+      "connection_fields": [
+        "hand_id",
+        "port_name"
+      ],
+      "field_backends": {
+        "initial_positions": [
+          "fake",
+          "sim"
+        ]
+      },
+      "fields": [
+        "side",
+        "rate_hz",
+        "max_sample_age_ms",
+        "port_name",
+        "hand_id",
+        "initial_positions",
+        "preprocess_mode",
+        "index_bend_sign",
+        "enable_thumb_fix"
+      ],
+      "label": "XHand 灵巧手"
+    }
+  },
+  {
+    "api_version": "1.0",
+    "backend_variants": {
+      "fake": {
+        "available": true
+      },
+      "real": {
+        "available": true
+      },
+      "sim": {
+        "available": true
+      }
+    },
+    "controller_types": {
+      "inputs": [
+        "hand_landmarks"
+      ],
+      "outputs": [
+        "joint_targets"
+      ],
+      "target_plugins": [
+        "morla.xhand.hand"
+      ]
+    },
+    "descriptor_version": 1,
+    "kind": "controller",
+    "plugin_id": "morla.xhand.retarget",
+    "plugin_version": "1.0.0",
+    "ports": {},
+    "web": {
+      "connection_fields": [
+        "address",
+        "baud_rate",
+        "baudrate",
+        "board_cmd_port",
+        "board_scope_verified",
+        "can_channel",
+        "can_interface",
+        "control_board_ip",
+        "device_path",
+        "filter_cutoff_freq",
+        "firmware_version",
+        "hand_id",
+        "host",
+        "initial_position",
+        "input_topic",
+        "local_ip",
+        "local_port",
+        "native_j7_first",
+        "port",
+        "port_name",
+        "publish_rate",
+        "serial_number",
+        "source_namespace",
+        "tcp_port",
+        "udp_port",
+        "unselected_joints_policy",
+        "workpos_waypoints_deg"
+      ],
+      "field_backends": {
+        "initial_positions": [
+          "fake",
+          "sim"
+        ]
+      },
+      "label": "XHand 手势重定向"
+    }
+  }
+]

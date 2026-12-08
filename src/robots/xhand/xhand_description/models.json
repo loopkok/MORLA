@@ -1,0 +1,50 @@
+[
+  {
+    "model_id": "xhand_left",
+    "path": "urdf/xhand/xhand_left.urdf",
+    "format": "urdf",
+    "sha256": "810a35f3662bf1c85eb7206f397e80056e56ca748929cb6c0bdebbcdacb64835",
+    "plugins": [
+      "morla.xhand.hand@1.0.0"
+    ],
+    "license": "UNDECLARED (source package metadata says TODO: License declaration; resolve before external redistribution)",
+    "source_path": "xnero_ws/src/xhand_retargeting/urdf/xhand_left.urdf",
+    "source_sha256": "810a35f3662bf1c85eb7206f397e80056e56ca748929cb6c0bdebbcdacb64835"
+  },
+  {
+    "model_id": "xhand_left_retarget",
+    "path": "urdf/xhand/xhand_left.urdf",
+    "format": "urdf",
+    "sha256": "810a35f3662bf1c85eb7206f397e80056e56ca748929cb6c0bdebbcdacb64835",
+    "plugins": [
+      "morla.xhand.hand@1.0.0"
+    ],
+    "license": "UNDECLARED (source package metadata says TODO: License declaration; resolve before external redistribution)",
+    "source_path": "xnero_ws/src/xhand_retargeting/urdf/xhand_left.urdf",
+    "source_sha256": "810a35f3662bf1c85eb7206f397e80056e56ca748929cb6c0bdebbcdacb64835"
+  },
+  {
+    "model_id": "xhand_right",
+    "path": "urdf/xhand/xhand_right.urdf",
+    "format": "urdf",
+    "sha256": "d47ec6eebeb2e1e557f8a64700513ade5e4ae11e85e79ad7973817bd01dcda84",
+    "plugins": [
+      "morla.xhand.hand@1.0.0"
+    ],
+    "license": "UNDECLARED (source package metadata says TODO: License declaration; resolve before external redistribution)",
+    "source_path": "xnero_ws/src/xhand_retargeting/urdf/xhand_right.urdf",
+    "source_sha256": "d47ec6eebeb2e1e557f8a64700513ade5e4ae11e85e79ad7973817bd01dcda84"
+  },
+  {
+    "model_id": "xhand_right_retarget",
+    "path": "urdf/xhand/xhand_right.urdf",
+    "format": "urdf",
+    "sha256": "d47ec6eebeb2e1e557f8a64700513ade5e4ae11e85e79ad7973817bd01dcda84",
+    "plugins": [
+      "morla.xhand.hand@1.0.0"
+    ],
+    "license": "UNDECLARED (source package metadata says TODO: License declaration; resolve before external redistribution)",
+    "source_path": "xnero_ws/src/xhand_retargeting/urdf/xhand_right.urdf",
+    "source_sha256": "d47ec6eebeb2e1e557f8a64700513ade5e4ae11e85e79ad7973817bd01dcda84"
+  }
+]

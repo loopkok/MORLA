@@ -24,10 +24,10 @@ PROBE_POINT = 30
 def probe_assets(tmp_path_factory):
     """返回 (测试 MJCF 路径, 预期指尖 world 坐标)。"""
     import mujoco
-    from xnero_mujoco_sim.sim_node import default_mjcf_path, rewrite_meshdir
+    from xnero_mujoco_sim.sim_node import DESC_PKG, default_mjcf_path, rewrite_meshdir
     from morla_core.resource_locator import package_share
 
-    meshdir = str(package_share("robot_description") / "meshes")
+    meshdir = str(package_share(DESC_PKG) / "meshes")
     xml = rewrite_meshdir(default_mjcf_path().read_text(encoding="utf-8"), meshdir)
 
     # 1) 先算出「食指屈曲后，p060 这个测点在世界的哪儿、外法线朝哪」

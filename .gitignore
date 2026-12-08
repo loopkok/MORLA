@@ -50,3 +50,6 @@ src/common/morla_web_manager/web/browser-api.pid
 
 # Property-based testing local cache
 .hypothesis/
+
+# MuJoCo runtime warning log
+MUJOCO_LOG.TXT

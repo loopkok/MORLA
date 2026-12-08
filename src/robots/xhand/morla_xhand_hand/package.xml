@@ -9,5 +9,8 @@
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>xhand_adapter</exec_depend>
   <exec_depend>xhand_retargeting</exec_depend>
+  <exec_depend>xhand_description</exec_depend>
+  <exec_depend>xnero_workstation_description</exec_depend>
+  <exec_depend>morla_teleop</exec_depend>
   <export><build_type>ament_python</build_type></export>
 </package>

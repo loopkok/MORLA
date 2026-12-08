@@ -64,9 +64,6 @@ class BindingEngine:
         elif binding['controller'] in {'morla.cartesian_delta_ik','morla.gamepad_cartesian_jog'}:
             from morla_teleop.kinematics import install_kinematics
             install_kinematics(registry,instance,solver=getattr(adapter,'kinematics_provider',None))
-        elif binding['controller'] in {'morla.xhand.retarget','morla.wuji.retarget'}:
-            from morla_teleop.retargeting import install_retargeting
-            install_retargeting(registry,instance)
         elif binding['controller']=='morla.scalar_anchored':
             from .controllers import AnchoredScalarController
             registry.register(binding['controller'],AnchoredScalarController())

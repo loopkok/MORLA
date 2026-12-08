@@ -1,0 +1,13 @@
+docs/astral_arm_clean.md
+meshes/astral
+mjcf/astral
+scripts/derive_clean_mdh.py
+scripts/generate_clean_mjcf.py
+scripts/generate_clean_urdf.py
+urdf/astral
+launch/display_astral_clean.launch.py
+launch/display_astral_arm.launch.py
+launch/display_astral_robot.launch.py
+rviz/astral_arm.rviz
+rviz/astral_robot.rviz
+rviz/astral_clean.rviz

@@ -1,0 +1,9 @@
+mjcf/xnero
+urdf/nero
+scripts/make_xnero_mjcf.py
+scripts/prep_xnero_sim_urdf.py
+scripts/test_xhand_tactile_mujoco.py
+launch/display_xhand_nero.launch.py
+rviz/xhand_nero.rviz
+scripts/audit_nero_kinematics.py
+meshes/nero/connector

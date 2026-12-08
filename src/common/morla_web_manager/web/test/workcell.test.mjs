@@ -7,8 +7,21 @@ const javascript=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKin
 const model=await import('data:text/javascript;base64,'+Buffer.from(javascript).toString('base64'))
 const root=new URL('../../../../',import.meta.url)
 const json=async path=>JSON.parse(await readFile(new URL(path,root),'utf8'))
-const controllers=[...await json('common/morla_core/morla_core/plugins/data/controllers.json'),...['morla.fairino.fr3','morla.nero.arm','morla.astral.arm'].map(plugin_id=>({plugin_id,geometry:{controller_capabilities:['cartesian_ik']}}))]
-const metadata=await json('common/morla_core/morla_core/plugins/data/web_metadata.json')
+const robotDescriptors=(await Promise.all([
+ 'robots/nero/morla_nero_robot/config/descriptors.json',
+ 'robots/astral/morla_astral_robot/config/descriptors.json',
+ 'robots/xhand/morla_xhand_hand/config/descriptors.json',
+ 'robots/wuji/morla_wuji_hand/config/descriptors.json',
+].map(json))).flat()
+const controllers=[
+ ...await json('common/morla_core/morla_core/plugins/data/controllers.json'),
+ ...robotDescriptors.filter(d=>d.kind==='controller'),
+ ...['morla.fairino.fr3','morla.nero.arm','morla.astral.arm'].map(plugin_id=>({plugin_id,geometry:{controller_capabilities:['cartesian_ik']}})),
+]
+const metadata={
+ ...await json('common/morla_core/morla_core/plugins/data/web_metadata.json'),
+ ...Object.fromEntries(robotDescriptors.filter(d=>d.web).map(d=>[d.plugin_id,d.web])),
+}
 const cr5=await json('robots/dobot/morla_cr5_driver/controller.json')
 const fr3=await json('robots/fairino/morla_fr3_driver/controller.json')
 const cr5Jog=await json('robots/dobot/morla_cr5_driver/jog_controller.json')

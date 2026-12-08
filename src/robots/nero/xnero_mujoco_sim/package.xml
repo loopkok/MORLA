@@ -15,7 +15,7 @@
   <depend>xhand_control_interfaces</depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
-  <exec_depend>robot_description</exec_depend>
+  <exec_depend>xnero_workstation_description</exec_depend>
   <exec_depend>morla_core</exec_depend>
   <!-- pip: mujoco (见 README；与 rclpy 同在 /usr/bin/python3) -->
 

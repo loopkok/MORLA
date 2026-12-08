@@ -19,6 +19,44 @@ jobs:
       - run: bash scripts/test_composable.sh --layer external
       - run: python -m pip install mujoco==3.3.7
       - run: bash scripts/test_composable.sh --layer sim
+  description-install:
+    runs-on: ubuntu-22.04
+    container: ros:humble-ros-base
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and check model packages in both ROS install layouts
+        shell: bash
+        run: |
+          set -eo pipefail
+          apt-get update
+          apt-get install -y build-essential python3-colcon-common-extensions python3-numpy python3-yaml
+          source /opt/ros/humble/setup.bash
+          packages=(astral_description cr5_description nero_description morla_wuji_description
+                    xhand_description xnero_workstation_description fr3_description
+                    mmk2_description robot_description morla_astral_robot morla_nero_robot
+                    morla_wuji_hand morla_xhand_hand)
+          export PYTHONPATH="$PWD/src/common/morla_core:$PWD/src/common/morla_runtime${PYTHONPATH:+:$PYTHONPATH}"
+          for layout in regular symlink; do
+            (
+              cd "$GITHUB_WORKSPACE"
+              args=()
+              check=()
+              if [ "$layout" = symlink ]; then args+=(--symlink-install)
+              else check+=(--require-regular-install)
+              fi
+              colcon build --base-paths src --build-base "/tmp/build-$layout" --install-base "/tmp/install-$layout" \
+                --packages-select "${packages[@]}" "${args[@]}"
+              source "/tmp/install-$layout/setup.bash"
+              python3 src/robot_description/scripts/check_assets.py "${check[@]}"
+              python3 -m morla_runtime.cli --models | python3 -c '
+          import json, sys
+          result = json.load(sys.stdin)
+          assert not result["diagnostics"], result["diagnostics"]
+          assert len(result["models"]) >= 33
+          print(len(result["models"]), "models discovered")
+          '
+            )
+          done
   web:
     runs-on: ubuntu-22.04
     steps:

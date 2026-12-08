@@ -74,27 +74,17 @@ def resolve_source_resource(package_path: str | Path, relative_path: str) -> Pat
 
 
 def resolve_robot_asset(model_id: str) -> Path:
-    """Resolve a model ID through robot_description's installed asset manifest.
-
-    Runtime consumers use stable model IDs from robot profiles. The manifest is
-    the only place that maps those IDs to files, so consumers do not invent a
-    second set of robot-specific paths.
-    """
+    """Resolve a declared model, falling back to the frozen legacy manifest."""
     if not model_id or not isinstance(model_id, str):
         raise ResourceLookupError("robot asset model_id must be a non-empty string")
-    share = package_share("robot_description")
+    from morla_core.plugins.models import resolve_declared_model
+    declared = resolve_declared_model(model_id)
+    if declared is not None:
+        return declared
     manifest_relative = "config/asset_manifest.yaml"
-    source_share: Path | None = None
     try:
         import yaml
-
-        manifest_path = resolve_package_resource("robot_description", manifest_relative)
-        # Under colcon --symlink-install the manifest resolves back into the
-        # package source tree; keep supplemental catalogs and asset paths
-        # relative to that same package root instead of the install share.
-        package_root = manifest_path.parent.parent
-        if package_root != share and package_root.name == "robot_description":
-            source_share = package_root
+        manifest_path = resolve_plugin_resource("robot_description", manifest_relative)
         manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
     except ResourceLookupError:
         raise
@@ -103,7 +93,7 @@ def resolve_robot_asset(model_id: str) -> Path:
     # Supplemental catalogs add independent models without rewriting the frozen
     # manifest revision referenced by existing robot profiles.
     models = list(manifest.get("models", []))
-    catalog_root = source_share if source_share is not None else share
+    catalog_root = manifest_path.parent.parent
     for supplement in sorted((catalog_root / "config" / "asset_manifests").glob("*.yaml")):
         resolved = supplement.resolve()
         if not resolved.is_relative_to(catalog_root):
@@ -127,18 +117,47 @@ def resolve_robot_asset(model_id: str) -> Path:
     relative = matches[0].get("path")
     if not relative:
         raise ResourceLookupError(f"robot model {model_id!r} has no standalone asset path")
+    return resolve_plugin_resource("robot_description", str(relative))
+
+
+def legacy_asset_owner(relative_path: str) -> str | None:
+    """Match a frozen resource path against aliases declared by its owner."""
+    relative = Path(relative_path)
+    if relative.is_absolute() or ".." in relative.parts:
+        raise ResourceLookupError(f"invalid legacy model path: {relative_path!r}")
+    manifests = {}
     try:
-        return resolve_package_resource("robot_description", str(relative))
+        from ament_index_python.resources import get_resource, get_resources
+    except ImportError:
+        pass
+    else:
+        try:
+            available = get_resources('morla_legacy_assets')
+        except OSError:  # ament_index_python present with no sourced ROS prefix
+            available = {}
+        for name in available:
+            manifests[name] = get_resource('morla_legacy_assets', name)[0]
+    try:
+        source = morla_source_root() / 'src' / 'robots'
     except ResourceLookupError:
-        if source_share is None:
-            raise
-        rel_path = Path(str(relative))
-        if rel_path.is_absolute() or ".." in rel_path.parts:
-            raise ResourceLookupError(f"asset path escapes source package: {relative!r}")
-        target = (source_share / rel_path).resolve()
-        if not target.is_relative_to(source_share) or not target.is_file():
-            raise ResourceLookupError(f"source asset is missing or escapes package: {relative!r}")
-        return target
+        source = None
+    if source is not None:
+        for marker in source.glob('*/*/legacy_assets.txt'):
+            if marker.parent.name not in manifests:
+                manifests[marker.parent.name] = marker.read_text()
+    matches = [
+        (len(alias.parts), name) for name, contents in manifests.items()
+        for line in contents.splitlines() if line.strip()
+        if (alias := Path(line.strip())).parts and not alias.is_absolute() and '..' not in alias.parts
+        and relative.is_relative_to(alias) and name != 'robot_description'
+    ]
+    if not matches:
+        return None
+    specificity = max(size for size, _ in matches)
+    owners = {name for size, name in matches if size == specificity}
+    if len(owners) != 1:
+        raise ResourceLookupError(f"ambiguous legacy model path: {relative_path!r}")
+    return owners.pop()
 
 
 def resolve_plugin_resource(package_name: str, relative_path: str) -> Path:
@@ -151,6 +170,10 @@ def resolve_plugin_resource(package_name: str, relative_path: str) -> Path:
     import xml.etree.ElementTree as ET
     if not re.fullmatch(r'[a-z][a-z0-9_]*', package_name):
         raise ResourceLookupError('invalid plugin resource package')
+    if package_name == 'robot_description':
+        owner = legacy_asset_owner(relative_path)
+        if owner:
+            return resolve_plugin_resource(owner, relative_path)
     try:
         package_share(package_name)
     except ResourceLookupError:

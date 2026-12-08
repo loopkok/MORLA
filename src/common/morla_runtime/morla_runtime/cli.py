@@ -10,12 +10,33 @@ from .session import RuntimeSession
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('resolved', help='Compiled resolved_system.json')
+    parser.add_argument('resolved', nargs='?', help='Compiled resolved_system.json')
     parser.add_argument('--log-dir',default=None,help='Run diagnostic root (independent of dataset recording)')
     parser.add_argument('--inputs', action='store_true', help='Connect selected input components through the shared binding host')
     parser.add_argument('--once', action='store_true', help='Start disarmed, report, then stop')
     parser.add_argument('--preflight', action='store_true', help='Report installed backend metadata without connecting')
+    parser.add_argument('--models', action='store_true', help='List statically declared robot models')
+    parser.add_argument('--model-id', help='Filter --models by model ID')
+    parser.add_argument('--model-format', choices=('urdf', 'mjcf'), help='Filter --models by format')
+    parser.add_argument('--model-package', help='Filter --models by resource package')
+    parser.add_argument('--model-plugin', help='Filter --models by plugin ID, optionally with @version')
     args = parser.parse_args(argv)
+    if args.models:
+        from morla_core.plugins.models import model_catalog
+        from morla_core.plugins.registry import default_catalog
+        report = model_catalog(default_catalog())
+        report['models'] = [
+            row for row in report['models']
+            if (not args.model_id or row['model_id'] == args.model_id)
+            and (not args.model_format or row['format'] == args.model_format)
+            and (not args.model_package or row['package'] == args.model_package)
+            and (not args.model_plugin or any(
+                args.model_plugin in (plugin, plugin.split('@', 1)[0]) for plugin in row['plugins']))
+        ]
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0
+    if args.resolved is None:
+        parser.error('resolved is required unless --models is specified')
     runtime = None
     started = False
     host = None

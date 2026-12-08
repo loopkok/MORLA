@@ -2,10 +2,17 @@
 <package format="3">
   <name>robot_description</name>
   <version>0.1.0</version>
-  <description>Unified URDF, MJCF, mesh and asset manifest for MORLA robots.</description>
+  <description>Compatibility share for frozen MORLA model paths and manifests.</description>
   <maintainer email="maintainers@morla.dev">MORLA maintainers</maintainer>
   <license>Mixed BSD and MIT; see per-asset provenance and license fields in config/asset_manifest.yaml.</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>astral_description</depend>
+  <depend>cr5_description</depend>
+  <depend>nero_description</depend>
+  <depend>morla_wuji_description</depend>
+  <depend>xhand_description</depend>
+  <depend>xnero_workstation_description</depend>
+  <exec_depend>morla_runtime</exec_depend>
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>
   <exec_depend>rviz2</exec_depend>

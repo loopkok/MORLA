@@ -44,9 +44,7 @@ def test_external_plugin_catalog_template_compile_and_scene(tmp_path,monkeypatch
         resolved=compile_system(loaded.json(),registry=service.catalog)
         assert any(p[0]=='morla.cartesian_delta_ik@1.0.0' for p in resolved['lockfile']['plugins'])
         pytest.importorskip('mujoco')
-        import sys
-        sys.path.insert(0,str(ROOT/'src/robot_description/scripts'))
-        from composable_scene import build_scene
+        from morla_runtime.composable_scene import build_scene
         scene=build_scene(resolved)
         assert len(scene['joint_map']['robot'])==6
         import mujoco

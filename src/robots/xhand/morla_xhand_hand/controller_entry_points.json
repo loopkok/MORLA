@@ -1,0 +1,8 @@
+{
+  "morla.controllers": {
+    "morla.xhand.retarget": "morla_xhand_hand.retargeting:create_controller"
+  },
+  "morla.controller_dependencies": {
+    "morla.xhand.retarget": "morla_xhand_hand.retargeting:preflight"
+  }
+}

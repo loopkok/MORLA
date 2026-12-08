@@ -1,8 +1,78 @@
 import json
-from types import SimpleNamespace
+import sys
+from types import ModuleType, SimpleNamespace
 
-from morla_input.quest3_udp_mocap import Quest3UDPMocap
 from morla_input.quest_snapshot import QuestSnapshotPublisher
+
+
+def _import_quest3_udp_mocap():
+    try:
+        from morla_input.quest3_udp_mocap import Quest3UDPMocap
+        return Quest3UDPMocap
+    except ModuleNotFoundError as exc:
+        if exc.name not in {
+            "rclpy", "geometry_msgs", "sensor_msgs",
+            "visualization_msgs", "builtin_interfaces", "std_msgs",
+        }:
+            raise
+
+    class _Msg:
+        def __init__(self, **kwargs):
+            for key, value in kwargs.items():
+                setattr(self, key, value)
+
+    class _Joy(_Msg):
+        def __init__(self, **kwargs):
+            self.header = SimpleNamespace(stamp=None, frame_id="")
+            self.axes = []
+            self.buttons = []
+            super().__init__(**kwargs)
+
+    class _EnumProxy:
+        def __getattr__(self, name):
+            return name
+
+    def _pkg(name, **attrs):
+        mod = ModuleType(name)
+        for key, value in attrs.items():
+            setattr(mod, key, value)
+        return mod
+
+    stubs = {
+        "rclpy": _pkg("rclpy", ok=lambda: False, init=lambda **_: None, spin=lambda *_: None, try_shutdown=lambda: None),
+        "rclpy.node": _pkg("rclpy.node", Node=type("Node", (), {})),
+        "rclpy.qos": _pkg(
+            "rclpy.qos",
+            DurabilityPolicy=_EnumProxy(),
+            HistoryPolicy=_EnumProxy(),
+            ReliabilityPolicy=_EnumProxy(),
+            QoSProfile=_Msg,
+        ),
+        "geometry_msgs": _pkg("geometry_msgs"),
+        "geometry_msgs.msg": _pkg("geometry_msgs.msg", Pose=_Msg, Point=_Msg, Quaternion=_Msg, PoseStamped=_Msg, PoseArray=_Msg),
+        "sensor_msgs": _pkg("sensor_msgs"),
+        "sensor_msgs.msg": _pkg("sensor_msgs.msg", Joy=_Joy),
+        "visualization_msgs": _pkg("visualization_msgs"),
+        "visualization_msgs.msg": _pkg("visualization_msgs.msg", Marker=_Msg, MarkerArray=_Msg),
+        "builtin_interfaces": _pkg("builtin_interfaces"),
+        "builtin_interfaces.msg": _pkg("builtin_interfaces.msg", Time=lambda: SimpleNamespace(sec=0, nanosec=0)),
+        "std_msgs": _pkg("std_msgs"),
+        "std_msgs.msg": _pkg("std_msgs.msg", Bool=_Msg, String=lambda data="": SimpleNamespace(data=data)),
+    }
+    previous = {name: sys.modules.get(name) for name in stubs}
+    try:
+        sys.modules.update(stubs)
+        from morla_input.quest3_udp_mocap import Quest3UDPMocap
+        return Quest3UDPMocap
+    finally:
+        for name, old in previous.items():
+            if old is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = old
+
+
+Quest3UDPMocap = _import_quest3_udp_mocap()
 
 
 class Pub(list):

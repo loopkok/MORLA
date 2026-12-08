@@ -4,7 +4,7 @@
   "date": "2026-11-09",
   "canonical_model": "URDF; SDK geometry differs (head pitch sign, arm names, gripper transmissions). No implicit SDK compatibility.",
   "files_sha256": {
-    "CMakeLists.txt": "a40ceb78dbde65ecd28f316fd9fac71a04d5eed269b9efc1bce6c8d14bacecb1",
+    "CMakeLists.txt": "fc5e257eabd670f5adc27c8ed0c26a7870c687bb4bbed05b60066ee6409bde48",
     "LICENSE": "1ea6b7eb8deddd0e2b175d7e6b8f16a667b7065c4bce2e16d04014ac3aef0bff",
     "LICENSE-SDK": "5be110ee497d2a61a9d1247010066117f525e633ee1bdea71949236faa7d03f0",
     "README.md": "11038236f903ce120a8360a47335fe531934f4e80a4ab2e9ffa7b25a9896eaaf",
@@ -46,6 +46,7 @@
     "meshes/visual/link6.obj": "04e496fb42903d4ba7b7de4f063df595d6e983211430de369f564fac53942619",
     "meshes/visual/materials.mtl": "1663916c548a51ff6bdc68b5d36d731a7daab23d72d6155bfe7cb57ff94b7c9e",
     "mjcf/mmk2.xml": "983ef6144af54fecb7977aed0649c3a86d99c7ce27955c00ca7dde7182515bc3",
+    "models.json": "39f54ee363bfd121d9d57ad98e1eeda472bc88c1ddf433f209c637494916d387",
     "package.xml": "10d0fc8c8c8da5159d3c3090a8ec5b0afd77e732a9e35bcc55ab12acd55eb1eb",
     "scripts/make_mmk2_mjcf.py": "abd8e49ecfe2d7a414b109dd0d2fc691bd5aa5c50ba946cf3ba6e17f5e1caae7",
     "sdk_reference_mjcf/airbot_play/airbot_play-simple_collision.xml": "c6c85478216f646cf6d40c458f1b0c356ea0560a7b10128d6122787c1a0138c9",

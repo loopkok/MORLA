@@ -1,0 +1,3 @@
+meshes/wuji
+mjcf/wuji
+urdf/wuji

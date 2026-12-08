@@ -1,5 +1,16 @@
 # Changelog（MORLA）
 
+## 2026-12-08 — 机器人描述资产与设备元数据归位所属包（统一计划收尾）
+
+- **资产与模型索引归位各机器人包**：Astral（`astral_description`）、Nero（`nero_description` 与双臂工作站 `xnero_workstation_description`）、Wuji（`morla_wuji_description`）、XHand（`xhand_description`）、CR5（`cr5_description`）的 URDF/MJCF/mesh/启动与标定脚本迁入各自描述包，并接入统一 `models.json`；FR3（`fr3_description`）与 MMK2 沿用现有描述包并并入统一模型索引。
+- **静态设备/控制器描述下沉组件包**：`morla_astral_robot`、`morla_nero_robot`、`morla_wuji_hand`、`morla_xhand_hand` 各自持有 `config/descriptors.json`（含 `web` 元数据与手部重定向控制器），通过 `ament_index`（`morla_components`）与入口点注册；公共 `morla_core/plugins/data/controllers.json`、`web_metadata.json` 不再内置具体品牌机械臂/灵巧手元数据。
+- **向后兼容与公共资源解析**：`morla_core/resource_locator.py` 与公共场景构建 `morla_runtime/composable_scene.py` 按插件资源引用解析资产并保留 `robot_description` 历史包转发，不改动已冻结基线描述里的 `package` 字段与 URDF 历史 URI 以保持装配与资产哈希稳定；`robot_description` 保留冻结清单 `check_assets.py` 与源码/安装兼容视图。
+- **收尾清理与测试修复**：
+  - 清理遗留的 12 个 `* 2*` 重复文件/软链（含损坏的 `src/robot_description/urdf/nero 2`）及未跟踪 `MUJOCO_LOG.TXT`，并在 `.gitignore` 中忽略 `MUJOCO_LOG.TXT`。
+  - 修复前端 `workcell.test.mjs` 对迁出机器人描述符（`morla.nero.arm` / `morla.xhand.retarget` 等）的加载；修复 `test_teleop_events.py` 在无 `rclpy` 的 `pure` 层导入阻塞（仅在缺少 ROS 包时隔离 stub 并恢复 `sys.modules`）。
+  - 更新 `xnero_mujoco_sim` 测试（`test_sim_node_tactile.py`、`test_mjcf_asset.py`）解析 `xnero_workstation_description`；移除 `morla_fr3_driver/descriptor.json` 仿真配置冗余的 `robot_description` 依赖，并将 `test_fr3_sim.py`、`test_plugin_discovery.py` 切回 `morla_runtime.composable_scene`。
+- **计划记录**：[机器人描述资产统一计划](docs/architecture_refactor/ROBOT_DESCRIPTION_UNIFICATION_PLAN.md) · 边界说明：本机（macOS，无 ROS Humble 环境）完成离线单测、MuJoCo 仿真、Web 构建及 `morla_runtime.cli --models`（33 条模型，0 诊断错误）验收；Linux ROS Humble `colcon build`（`.github/workflows/composable.yml` 的 `description-install` 任务）及真实机器人上下电/遥操未在本地覆盖。
+
 ## 2026-11-18 — 外部设备独立接入与多通道采集
 
 - 外部设备可通过标准 Python wheel 发布。MORLA 从静态 `morla_plugin.json` 发现描述、预设和模型资源，选中设备后才加载对应工厂。保留 ament 与旧元数据发现方式。损坏或冲突的注册可按来源定位，其他组件继续可用。

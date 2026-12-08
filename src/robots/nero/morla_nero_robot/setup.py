@@ -10,6 +10,7 @@ setup(
     data_files=[
         ("share/ament_index/resource_index/packages", [f"resource/{package_name}"]),
         (f"share/{package_name}", ["package.xml"]),
+        ("share/ament_index/resource_index/morla_components", [f"resource/morla_components_index/{package_name}"]),
         *[(f"share/{package_name}/{path.rsplit('/', 1)[0]}", [path]) for path in glob("config/**/*", recursive=True) if Path(path).is_file()],
     ],
     install_requires=["setuptools"],

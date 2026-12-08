@@ -37,7 +37,9 @@ def system(mode='kinematic',parameters=None):
         'metadata':{'simulation':{'mode':mode,'display':'web'}}},registry=catalog())
 
 
-def builder():return module(ROOT/'src/robot_description/scripts/composable_scene.py').build_scene
+def builder():
+    from morla_runtime.composable_scene import build_scene
+    return build_scene
 
 
 def wait_for(predicate,seconds=4):

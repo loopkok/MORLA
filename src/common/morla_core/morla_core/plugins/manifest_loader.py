@@ -86,7 +86,11 @@ def _ament_manifests():
         if not (exc.name or '').startswith('ament_index_python'):
             raise
         return
-    for package in sorted(get_resources('morla_components')):
+    try:
+        packages = get_resources('morla_components')
+    except OSError:  # ament_index_python present with no sourced ROS prefix
+        return
+    for package in sorted(packages):
         contents, prefix = get_resource('morla_components', package)
         root = Path(prefix).resolve()
         for line in contents.splitlines():
@@ -100,12 +104,33 @@ def discover_ament():
 
 def register_installed(catalog):
     """Report discovery failures by origin and quarantine ambiguous identities."""
+    indexed = set()
     for package, root, relative in _ament_manifests():
+        indexed.add(package)
         try:
             # Ament symlink installs can point back to their source checkout.
             catalog.add_installed(_rows(root / _relative(relative)), 'ament:' + package)
         except (OSError, ValueError) as exc:
             catalog.report('ament:' + package, exc)
+    from morla_core.resource_locator import morla_source_root, ResourceLookupError
+    try:
+        source = morla_source_root() / 'src' / 'robots'
+    except ResourceLookupError:
+        source = None
+    if source is not None:
+        for marker in sorted(source.glob('*/*/resource/morla_components_index/*')):
+            package = marker.parents[2]
+            if marker.name != package.name or package.name in indexed:
+                continue
+            origin = 'source:' + package.name
+            try:
+                prefix = f'share/{package.name}/'
+                for relative in marker.read_text().splitlines():
+                    if not relative.startswith(prefix):
+                        raise ValueError('component manifest must belong to its source package')
+                    catalog.add_installed(_rows(_within(package.resolve(), relative[len(prefix):])), origin)
+            except (OSError, ValueError) as exc:
+                catalog.report(origin, exc)
     for distribution in metadata.distributions():
         for marker in _wheel_markers(distribution):
             name = distribution.name

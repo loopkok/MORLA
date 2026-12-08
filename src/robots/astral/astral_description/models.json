@@ -1,0 +1,134 @@
+[
+  {
+    "model_id": "astral_arm_clean",
+    "path": "urdf/astral/arm_clean/astral_arm_clean.urdf",
+    "format": "urdf",
+    "sha256": "3219e705024dee24aa6e1c9cd1c7672375f7b2dd5d703cf16d2ae97133107eb1",
+    "plugins": [
+      "morla.astral.arm@1.0.0"
+    ],
+    "license": "BSD",
+    "source_path": "astral_ws/src/astral_arm_clean_description/urdf/astral_arm_clean.urdf",
+    "source_sha256": "012de9b77083306a302f13b6b6213dc9ac43352f24ca3bca00f7dba1808fedd9"
+  },
+  {
+    "model_id": "astral_arm_ik",
+    "path": "urdf/astral/arm/astral_arm.pin.urdf",
+    "format": "urdf",
+    "sha256": "d1b1cc082e54cfc107aade96546296d24c4744220b0fe4ba33c6188aac3c898d",
+    "plugins": [
+      "morla.astral.arm@1.0.0"
+    ],
+    "license": "BSD",
+    "source_path": "astral_ws/src/astral_arm_description/urdf/astral_arm.pin.urdf",
+    "source_sha256": "fe596486fd5c54eea63c48382022b37d10cf4b9e8106dd509b5b94d9cd88e59a"
+  },
+  {
+    "model_id": "astral_arm_visual",
+    "path": "urdf/astral/arm/astral_arm.urdf",
+    "format": "urdf",
+    "sha256": "d1b1cc082e54cfc107aade96546296d24c4744220b0fe4ba33c6188aac3c898d",
+    "plugins": [
+      "morla.astral.arm@1.0.0"
+    ],
+    "license": "BSD",
+    "source_path": "astral_ws/src/astral_arm_description/urdf/astral_arm.urdf",
+    "source_sha256": "fe596486fd5c54eea63c48382022b37d10cf4b9e8106dd509b5b94d9cd88e59a"
+  },
+  {
+    "model_id": "astral_dual_clean_sim",
+    "path": "mjcf/astral/astral_dual_clean.xml",
+    "format": "mjcf",
+    "sha256": "e3acc162754230f9c4a054c5e2c71cbf13ab1677b72b815d45b5a3309a858f02",
+    "plugins": [
+      "morla.astral.arm@1.0.0"
+    ],
+    "license": "MIT",
+    "source_path": "astral_ws/src/astral_mujoco_sim/assets/mjcf/astral_dual_clean.xml",
+    "source_sha256": "16116bb62c260670338853e413dcc59e83c7c41e4f485927527f4ff46d714ec2"
+  },
+  {
+    "model_id": "astral_dual_sim",
+    "path": "mjcf/astral/astral_dual.xml",
+    "format": "mjcf",
+    "sha256": "028c5cf4f20592ac1fc5fb00eff9887b6e96a09ce74c031b8d1dfdcdbacb85e1",
+    "plugins": [
+      "morla.astral.arm@1.0.0"
+    ],
+    "license": "MIT",
+    "source_path": "astral_ws/src/astral_mujoco_sim/assets/mjcf/astral_dual.xml",
+    "source_sha256": "ac11702ebfbc35cc3d75ad803a78d16303c425763f35d3044bceb682e3555eeb"
+  },
+  {
+    "model_id": "astral_left_arm",
+    "path": "urdf/astral/robot/astral_robot.pin.urdf",
+    "format": "urdf",
+    "sha256": "9b7551d866065cd65df99ffa7cb51845996ff5fae74210be738c9e4bed683cb0",
+    "plugins": [
+      "morla.astral.arm@1.0.0"
+    ],
+    "license": "BSD",
+    "source_path": "astral_ws/src/astral_robot_description/urdf/astral_robot.pin.urdf",
+    "source_sha256": "7d479a20f8e06c09aaaed96de45a57e52dd56b016c13e7e3848fa721bf4a3283"
+  },
+  {
+    "model_id": "astral_right_arm",
+    "path": "urdf/astral/robot/astral_robot.pin.urdf",
+    "format": "urdf",
+    "sha256": "9b7551d866065cd65df99ffa7cb51845996ff5fae74210be738c9e4bed683cb0",
+    "plugins": [
+      "morla.astral.arm@1.0.0"
+    ],
+    "license": "BSD",
+    "source_path": "astral_ws/src/astral_robot_description/urdf/astral_robot.pin.urdf",
+    "source_sha256": "7d479a20f8e06c09aaaed96de45a57e52dd56b016c13e7e3848fa721bf4a3283"
+  },
+  {
+    "model_id": "astral_robot_clean",
+    "path": "urdf/astral/arm_clean/astral_robot_clean.urdf",
+    "format": "urdf",
+    "sha256": "fcc0e33dd60e41db8ccb0762d9c8b3204a02acd1b3b6f24a392290eaf98c3b24",
+    "plugins": [
+      "morla.astral.arm@1.0.0"
+    ],
+    "license": "BSD",
+    "source_path": "astral_ws/src/astral_arm_clean_description/urdf/astral_robot_clean.urdf",
+    "source_sha256": "2a9ad0030ea47a682f6f38ec8804d0bd0287eb1cd077b6bf88057054f695a890"
+  },
+  {
+    "model_id": "astral_robot_ik",
+    "path": "urdf/astral/robot/astral_robot.pin.urdf",
+    "format": "urdf",
+    "sha256": "9b7551d866065cd65df99ffa7cb51845996ff5fae74210be738c9e4bed683cb0",
+    "plugins": [
+      "morla.astral.arm@1.0.0"
+    ],
+    "license": "BSD",
+    "source_path": "astral_ws/src/astral_robot_description/urdf/astral_robot.pin.urdf",
+    "source_sha256": "7d479a20f8e06c09aaaed96de45a57e52dd56b016c13e7e3848fa721bf4a3283"
+  },
+  {
+    "model_id": "astral_robot_visual",
+    "path": "urdf/astral/robot/astral_robot.urdf",
+    "format": "urdf",
+    "sha256": "9b7551d866065cd65df99ffa7cb51845996ff5fae74210be738c9e4bed683cb0",
+    "plugins": [
+      "morla.astral.arm@1.0.0"
+    ],
+    "license": "BSD",
+    "source_path": "astral_ws/src/astral_robot_description/urdf/astral_robot.urdf",
+    "source_sha256": "7d479a20f8e06c09aaaed96de45a57e52dd56b016c13e7e3848fa721bf4a3283"
+  },
+  {
+    "model_id": "astral_robotmain_legacy",
+    "path": "urdf/astral/legacy_robotmain/RobotMain_URDF.pin.urdf",
+    "format": "urdf",
+    "sha256": "47e6915a4eb021e08f85f7ea4d44fb640db06f18852ad17669b1468c23c85a0f",
+    "plugins": [
+      "morla.astral.arm@1.0.0"
+    ],
+    "license": "MIT",
+    "source_path": "astral_ws/src/astral_arm_teleop/astral_arm_teleop/robot/urdf/RobotMain_URDF.pin.urdf",
+    "source_sha256": "d6ff60566448768522ef0436cbc676b0148f810acb4f977326d1b17d767a1968"
+  }
+]

@@ -202,6 +202,28 @@ class RuntimeSession:
         for key, instance in self.instances.items():
             backend, plugin = instance.get('backend', 'fake'), instance['plugin_id']
             missing = []
+            model = instance.get('geometry', {}).get('simulation') if backend == 'sim' else None
+            provider = model.get('provider') if model else None
+            if provider:
+                from importlib import metadata
+                entries = metadata.entry_points(group='morla.simulation_scenes')
+                if sum(item.name == provider for item in entries) != 1:
+                    missing.append('simulation_scene_provider:' + provider)
+            elif model:
+                from morla_core.plugins.models import simulation_model
+                from morla_core.resource_locator import ResourceLookupError
+                try:
+                    simulation_model(instance)
+                except (ResourceLookupError, KeyError, ValueError) as exc:
+                    missing.append('simulation_model:' + str(exc))
+            elif (backend == 'sim' and instance.get('kind') == 'actuator' and key not in self.adapters
+                  and not instance.get('plugin_distribution')):
+                from .plugins import adapter_entry
+                try:
+                    if adapter_entry(instance) is None:
+                        missing.append('simulation_model_not_declared')
+                except ValueError as exc:
+                    missing.append(str(exc))
             if instance.get('plugin_distribution') and backend in {'real', 'fake', 'sim'}:
                 from .plugins import adapter_entry
                 try:
@@ -216,20 +238,6 @@ class RuntimeSession:
                     else:
                         if module_missing('mujoco'):
                             missing.append('mujoco')
-                        provider = simulation.get('provider')
-                        if provider:
-                            from importlib import metadata
-                            entries = metadata.entry_points(group='morla.simulation_scenes')
-                            if sum(item.name == provider for item in entries) != 1:
-                                missing.append('simulation_scene_provider:' + provider)
-                        else:
-                            from morla_core.resource_locator import resolve_plugin_resource, ResourceLookupError
-                            try:
-                                side = instance.get('parameters', {}).get('side', 'left')
-                                path = simulation['path'].format(side=side)
-                                resolve_plugin_resource(simulation['package'], path)
-                            except (ResourceLookupError, KeyError, ValueError) as exc:
-                                missing.append('simulation_model:' + str(exc))
                 checks.append({'instance_id': key, 'backend': backend, 'backend_available': not missing,
                                'missing': missing, 'probe': 'installed_adapter_metadata_only_dependencies_unchecked',
                                'render_context_verified': None})

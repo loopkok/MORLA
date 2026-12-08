@@ -89,7 +89,7 @@ def _descriptor(plugin,kind,dim=0,unit="rad",family=None):
         "configuration_schema":{"type":"object","properties":{"board_scope_verified":{"type":"boolean"},"unselected_joints_policy":{"type":"string","enum":["disabled","held"]},"initial_position":{"type":"array","items":{"type":"number"}},"initial_positions":{"type":"array","items":{"type":"number"}},"can_channel":{"type":"string"},"control_board_ip":{"type":"string"},"local_port":{"type":"integer","minimum":1,"maximum":65535},"serial_number":{"type":"string"},"port_name":{"type":"string"},"hand_id":{"type":"integer","minimum":0},"rate_hz":{"type":"number","exclusiveMinimum":0},"side":{"type":"string","enum":["left","right"]},"device_id":{"type":"string"},"max_sample_age_ms":{"type":"number","exclusiveMinimum":0}},"additionalProperties":False},"defaults":{"rate_hz":100},"validation_artifacts":[],"source":{"package":"morla_core","version":"1.0.0"}}
 
 def default_catalog():
-    specs=[('morla.nero.arm','actuator',7,'rad',None),('morla.astral.arm','actuator',7,'rad','astral_board'),('morla.astral.gripper','actuator',1,'ratio','astral_board'),('morla.xhand.hand','actuator',12,'rad',None),('morla.wuji.hand','actuator',20,'rad',None),('morla.astral.head','actuator',2,'rad','astral_board'),('morla.astral.waist','actuator',2,'rad','astral_board'),('morla.ros2_control.mock','actuator',7,'rad',None),('morla.fake.arm','actuator',7,'rad',None),('morla.fake.sensor','sensor',0,'N',None),('morla.fake.input','input',0,'ratio',None)]
+    specs=[('morla.ros2_control.mock', 'actuator', 7, 'rad', None), ('morla.fake.arm', 'actuator', 7, 'rad', None), ('morla.fake.sensor', 'sensor', 0, 'N', None), ('morla.fake.input', 'input', 0, 'ratio', None)]
     descriptors=[_descriptor(*row) for row in specs]
     for plugin in ('morla.camera','morla.camera.ros_image','morla.camera.uvc','morla.fake.camera'): descriptors.append(_descriptor(plugin,'sensor'))
     for plugin in ('morla.input.quest','morla.input.gamepad','morla.input.xbox','morla.input.mobile','morla.input.glove'): descriptors.append(_descriptor(plugin,'input'))
@@ -99,12 +99,6 @@ def default_catalog():
     geometry_metadata=json.loads((Path(__file__).parent/'data'/'geometry_metadata.json').read_text())
     for descriptor in descriptors:
         descriptor['geometry'].update(geometry_metadata.get(descriptor['plugin_id'],{}))
-        if descriptor['plugin_id'] in {'morla.nero.arm','morla.astral.arm','morla.astral.gripper','morla.xhand.hand','morla.wuji.hand'}:
-            descriptor['backend_variants']['real']={'available':True,'requires':['rclpy','ROS Humble','native driver package','vendor SDK'],'validation_level':'requires_ros_sdk'}
-        if descriptor['plugin_id'] in {'morla.nero.arm','morla.astral.arm'}:
-            descriptor['operations'].update({'home':{'moves':True,'scope':'device_session'},'workpos':{'moves':True,'scope':'device_session'},'disable':{'moves':False,'scope':'device_session'}})
-        elif descriptor['plugin_id'] in {'morla.xhand.hand','morla.wuji.hand'}:
-            descriptor['operations']['disable']={'moves':False,'scope':'component'}
         if descriptor['plugin_id'].startswith('morla.camera'):
             descriptor['configuration_schema']['properties'].update({'image_topic':{'type':'string'},'compressed':{'type':'boolean'},'device_path':{'type':'string'},'width':{'type':'integer','minimum':1},'height':{'type':'integer','minimum':1},'fps':{'type':'number','exclusiveMinimum':0},'camera_backend':{'type':'string','enum':['ros_image','uvc']}})
             descriptor['backend_variants']['real']={'available':True,'requires':['rclpy or cv2','camera driver','stable device fingerprint'],'validation_level':'requires_camera_driver'}
@@ -127,38 +121,14 @@ def default_catalog():
             if 'axes' in descriptor['ports']:
                 descriptor['ports']['axes']['axis_names']=(['left_x','left_y','right_x','right_y','left_trigger','right_trigger'] if 'gamepad' in descriptor['plugin_id'] or 'xbox' in descriptor['plugin_id'] else ['x','y','z','roll','pitch','yaw'])
             descriptor['configuration_schema']['properties'].update({'input_topic':{'type':'string'},'device_name':{'type':'string'},'deadzone':{'type':'number','minimum':0,'exclusiveMaximum':1},'protocol':{'type':'string','enum':['udp','tcp_wired','tcp_wireless']},'udp_port':{'type':'integer','minimum':1,'maximum':65535},'tcp_port':{'type':'integer','minimum':1,'maximum':65535},'source_namespace':{'type':'string'}})
-        if descriptor['plugin_id'] in {'morla.xhand.hand','morla.wuji.hand'}:
-            descriptor['configuration_schema']['properties'].update({'retarget_backend':{'type':'string','enum':['official','dexpilot']},'preprocess_mode':{'type':'string','enum':['legacy_xhand','legacy_xhand_pinky']},'index_bend_sign':{'type':'number','enum':[-1,1]},'enable_thumb_fix':{'type':'boolean'}})
-        if descriptor['plugin_id'] in {'morla.nero.arm','morla.astral.arm','morla.xhand.hand','morla.wuji.hand','morla.camera','morla.camera.ros_image','morla.camera.uvc'}:
+        if descriptor['plugin_id'] in {'morla.camera','morla.camera.ros_image','morla.camera.uvc'}:
             descriptor['backend_variants']['sim']={'available':True,'requires':['mujoco','robot_description_assets'],'validation_level':'legacy_asset_dynamics_collision_unverified'}
         variants=metadata.get(descriptor['plugin_id'])
         if variants:
             descriptor['joint_variants']=variants
             descriptor['joints']=deepcopy(variants.get('left',variants.get('default',next(iter(variants.values())))))
-    # Parameters accepted by the native bridge and its ROS drivers.
-    # Keep legacy schemas readable; the UI field list describes each device.
-    native_fields = {
-        'morla.nero.arm': {
-            'can_interface': {'type': 'string', 'default': 'socketcan'},
-            'firmware_version': {'type': 'string', 'default': 'default'},
-            'native_j7_first': {'type': 'boolean', 'default': False},
-            'initial_position': {'type': 'array', 'items': {'type': 'number'}, 'minItems': 7, 'maxItems': 7},
-            'workpos_waypoints_deg': {'type': 'array', 'items': {'type': 'number'}},
-        },
-        'morla.wuji.hand': {
-            'publish_rate': {'type': 'number', 'exclusiveMinimum': 0},
-            'filter_cutoff_freq': {'type': 'number', 'exclusiveMinimum': 0},
-        },
-    }
     for descriptor in descriptors:
-        plugin = descriptor['plugin_id']
         fields = descriptor['configuration_schema']['properties']
-        fields.update(native_fields.get(plugin, {}))
-        if plugin.startswith('morla.astral.'):
-            fields.update({
-                'board_cmd_port': {'type': 'integer', 'minimum': 1, 'maximum': 65535},
-                'local_ip': {'type': 'string'},
-            })
         if descriptor['kind'] == 'actuator' and descriptor['joints']:
             count = len(descriptor['joints'])
             fields['initial_positions'].update(minItems=count, maxItems=count)

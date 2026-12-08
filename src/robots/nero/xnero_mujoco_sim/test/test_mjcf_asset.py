@@ -1,11 +1,13 @@
-"""Central robot_description MJCF structure checks."""
+"""xnero_workstation_description MJCF structure checks."""
 import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
 
-MJCF = Path(__file__).resolve().parents[5] / "src" / "robot_description" / "mjcf" / "xnero" / "xnero_dual.xml"
+from morla_core.resource_locator import resolve_plugin_resource
+
+MJCF = resolve_plugin_resource("xnero_workstation_description", "mjcf/xnero/xnero_dual.xml")
 
 
 @pytest.fixture(scope="module")
@@ -40,7 +42,10 @@ def test_hand_actuators_24(text):
 
 def test_actuator_ctrlrange_matches_urdf_limits(text):
     """ctrlrange 必须取自 URDF 限位，不能瞎写。"""
-    urdf = ET.parse(MJCF.parents[2] / "urdf/nero/xhand_nero_description.urdf").getroot()
+    urdf_path = resolve_plugin_resource(
+        "xnero_workstation_description", "urdf/nero/xhand_nero_description.urdf"
+    )
+    urdf = ET.parse(urdf_path).getroot()
     mjcf = ET.fromstring(text)
     actuators = mjcf.findall("./actuator/position")
     assert len(actuators) == 24

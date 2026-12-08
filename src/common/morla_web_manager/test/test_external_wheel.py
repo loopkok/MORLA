@@ -39,6 +39,13 @@ def test_wheel_install_to_web_recording(tmp_path, monkeypatch):
     (metadata / 'RECORD').write_text('broken_package/morla_plugin.json,,\n')
     monkeypatch.syspath_prepend(str(malformed))
 
+    from morla_core.plugins.models import model_catalog, resolve_declared_model
+    from morla_core.plugins.registry import default_catalog
+    model_index = model_catalog(default_catalog())
+    model = next(row for row in model_index['models'] if row['package'] == 'morla_example_components')
+    assert resolve_declared_model(model['model_id'], format='mjcf') == installed / 'morla_example_components/arm.xml'
+    assert 'morla_example_components' not in sys.modules
+
     app = create_app(tmp_path / 'store', resource_root=tmp_path / 'locks', mount_web=False,
                      diagnostic_root=tmp_path / 'logs')
     with TestClient(app) as client:

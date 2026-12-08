@@ -1,0 +1,20 @@
+[
+  {
+    "model_id": "fairino3_v6",
+    "path": "urdf/fairino3_v6.urdf",
+    "format": "urdf",
+    "sha256": "d0b1836a8f52867e4c88f21b350a1c3293422194f6b5231462dbf098a5676ef6",
+    "plugins": [
+      "morla.fairino.fr3@1.0.0"
+    ]
+  },
+  {
+    "model_id": "fairino3_v6",
+    "path": "mjcf/fr3.xml",
+    "format": "mjcf",
+    "sha256": "e77186f713365bbc4f2aefd92ed2f7a0a20d2afbd6bd6299cff055e38f6ac1ee",
+    "plugins": [
+      "morla.fairino.fr3@1.0.0"
+    ]
+  }
+]
