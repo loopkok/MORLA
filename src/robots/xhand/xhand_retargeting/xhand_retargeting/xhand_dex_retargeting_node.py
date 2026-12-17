@@ -18,7 +18,10 @@ from rclpy.qos import qos_profile_sensor_data, QoSProfile, DurabilityPolicy
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Bool, String
 
-from xhand_retargeting.preprocess import preprocess_xhand_landmarks
+from xhand_retargeting.preprocess import (
+    preprocess_xhand_geort_landmarks,
+    preprocess_xhand_landmarks,
+)
 
 
 HAND_JOINT_NAMES = (
@@ -58,7 +61,11 @@ class XHandDexRetargetingNode(Node):
         super().__init__("xhand_dex_retargeting_node")
         self.declare_parameter("side", "left")
         self.declare_parameter("input_topic", "/hand_landmarks")
+        self.declare_parameter("retarget_backend", "dexpilot")
         self.declare_parameter("retarget_config_file", "")
+        self.declare_parameter("geort_model_dir", "")
+        self.declare_parameter("geort_checkpoint_file", "")
+        self.declare_parameter("geort_device", "cpu")
         self.declare_parameter("description_model_id", "")
         self.declare_parameter("preprocess_mode", "legacy_xhand_pinky")
         # Unity -> XHand frame. The legacy XNero path is an X flip.
@@ -99,13 +106,32 @@ class XHandDexRetargetingNode(Node):
         if self.preprocess_mode not in ("legacy_xhand", "legacy_xhand_pinky"):
             raise ValueError("unsupported XHand preprocessing mode")
 
-        from dex_retargeting.retargeting_config import RetargetingConfig
-        config_path = self._config_path()
-        config = yaml.safe_load(config_path.read_text(encoding="utf-8"))["retargeting"]
-        from morla_core.resource_locator import resolve_robot_asset
+        self.retarget_backend = str(self.get_parameter("retarget_backend").value).strip().lower()
+        if self.retarget_backend not in ("dexpilot", "geort"):
+            raise ValueError("retarget_backend must be 'dexpilot' or 'geort'")
+
         model_id = str(self.get_parameter("description_model_id").value).strip() or f"xhand_{self.side}"
-        config["urdf_path"] = str(resolve_robot_asset(model_id))
-        self.retargeter = RetargetingConfig.from_dict(config).build()
+        if self.retarget_backend == "geort":
+            from xhand_retargeting.geort_backend import XHandGeoRTBackend
+
+            geort_model_dir = str(self.get_parameter("geort_model_dir").value).strip() or None
+            geort_ckpt = str(self.get_parameter("geort_checkpoint_file").value).strip() or None
+            geort_device = str(self.get_parameter("geort_device").value).strip() or "cpu"
+            self.retargeter = XHandGeoRTBackend(
+                side=self.side,
+                model_dir=geort_model_dir,
+                checkpoint_path=geort_ckpt,
+                device=geort_device,
+            )
+        else:
+            from dex_retargeting.retargeting_config import RetargetingConfig
+
+            config_path = self._config_path()
+            config = yaml.safe_load(config_path.read_text(encoding="utf-8"))["retargeting"]
+            from morla_core.resource_locator import resolve_robot_asset
+
+            config["urdf_path"] = str(resolve_robot_asset(model_id))
+            self.retargeter = RetargetingConfig.from_dict(config).build()
 
         command_topic = str(self.get_parameter("command_topic").value).strip()
         target_topic = str(self.get_parameter("target_topic").value).strip()
@@ -137,8 +163,9 @@ class XHandDexRetargetingNode(Node):
         )
         self._status_timer = self.create_timer(0.2, self._publish_runtime_status)
         self.get_logger().info(
-            f"XHand DexPilot side={self.side}; input={self.input_topic}/{self.side}; "
-            f"standard command={self.command_topic}; description={model_id}"
+            f"XHand retargeting backend={self.retarget_backend} side={self.side}; "
+            f"input={self.input_topic}/{self.side}; standard command={self.command_topic}; "
+            f"description={model_id}"
         )
 
     def _config_path(self) -> Path:
@@ -231,21 +258,28 @@ class XHandDexRetargetingNode(Node):
         if self.require_armed and not self._armed:
             return
         try:
-            robot_points = preprocess_xhand_landmarks(
-                points, self.side, self.preprocess_mode,
-                input_basis=np.asarray(
-                    self.get_parameter("input_basis").value, dtype=float
-                ),
+            input_basis = np.asarray(
+                self.get_parameter("input_basis").value, dtype=float
             )
             retargeter = self.retargeter
-            retargeting_type = retargeter.optimizer.retargeting_type
-            indices = retargeter.optimizer.target_link_human_indices
-            if retargeting_type == "POSITION":
-                references = robot_points[indices, :]
+            if self.retarget_backend == "geort":
+                robot_points = preprocess_xhand_geort_landmarks(
+                    points, self.side, input_basis=input_basis
+                )
+                values = retargeter.retarget(robot_points)
             else:
-                origins, targets = indices[0, :], indices[1, :]
-                references = robot_points[targets, :] - robot_points[origins, :]
-            values = retargeter.retarget(references)
+                robot_points = preprocess_xhand_landmarks(
+                    points, self.side, self.preprocess_mode,
+                    input_basis=input_basis,
+                )
+                retargeting_type = retargeter.optimizer.retargeting_type
+                indices = retargeter.optimizer.target_link_human_indices
+                if retargeting_type == "POSITION":
+                    references = robot_points[indices, :]
+                else:
+                    origins, targets = indices[0, :], indices[1, :]
+                    references = robot_points[targets, :] - robot_points[origins, :]
+                values = retargeter.retarget(references)
             values = urdf_values_to_hardware(
                 values, retargeter, self.side, self.index_bend_sign
             )

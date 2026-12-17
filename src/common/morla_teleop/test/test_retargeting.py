@@ -104,3 +104,101 @@ def test_missing_optional_dependency_preflight_is_explicit(monkeypatch):
     assert report['available'] is False
     assert 'dex_retargeting' in report['missing_dependencies']
     assert report['configuration_probe_performed'] is False
+
+
+def test_xhand_geort_backend_retargets_right_hand_and_respects_basis():
+    from xhand_retargeting.preprocess import preprocess_xhand_geort_landmarks
+
+    hand = compile_system({
+        'assembly_version': 1,
+        'assembly_id': 'retarget_geort',
+        'revision': 1,
+        'instances': {
+            'hand': {
+                'plugin': 'morla.xhand.hand',
+                'parameters': {
+                    'side': 'right',
+                    'retarget_backend': 'geort',
+                    'geort_device': 'cpu',
+                    'enable_thumb_fix': False,
+                },
+            }
+        },
+    })['instances'][0]
+    names = [joint['name'] for joint in hand['joints']]
+
+    class GeortStub:
+        def __init__(self):
+            self.joint_names = tuple('right_hand_' + name for name in reversed(names))
+            self.calls = []
+            self.resets = 0
+
+        def retarget(self, canonical_points):
+            self.calls.append(canonical_points.copy())
+            return np.arange(12, dtype=float) / 100.0
+
+        def reset(self):
+            self.resets += 1
+
+    stub = GeortStub()
+    controller = XHandRetargetController(hand, stub)
+    raw = landmarks()
+    basis = np.eye(3)
+    output = controller(raw, [0] * 12, .01, {'input_basis': basis.reshape(-1).tolist()})
+    expected_points = preprocess_xhand_geort_landmarks(raw, 'right', input_basis=basis)
+    np.testing.assert_allclose(stub.calls[0], expected_points)
+    expected = dict(zip(stub.joint_names, np.arange(12) / 100.0))
+    assert output[0] == pytest.approx(expected['right_hand_' + names[0]])
+    assert output[3] == pytest.approx(expected['right_hand_' + names[3]] * -1.0)
+    controller.reset()
+    assert stub.resets == 1
+
+
+def test_xhand_geort_bundled_right_model_and_preflight(monkeypatch):
+    import importlib.util
+
+    right_geort = compile_system({
+        'assembly_version': 1,
+        'assembly_id': 'retarget_geort_live',
+        'revision': 1,
+        'instances': {
+            'hand': {
+                'plugin': 'morla.xhand.hand',
+                'parameters': {'side': 'right', 'retarget_backend': 'geort', 'geort_device': 'cpu'},
+            }
+        },
+    })['instances'][0]
+
+    # Preflight checks torch, not dex_retargeting, when retarget_backend='geort'.
+    real_find_spec = importlib.util.find_spec
+    monkeypatch.setattr(
+        importlib.util,
+        'find_spec',
+        lambda name: None if name == 'dex_retargeting' else real_find_spec(name),
+    )
+    report = controller_availability('morla.xhand.retarget', right_geort)
+    assert report['missing_dependencies'] == [] if real_find_spec('torch') is not None else 'torch' in report['missing_dependencies']
+    assert 'dex_retargeting' not in report['missing_dependencies']
+
+    pytest.importorskip('torch')
+    controller = XHandRetargetController(right_geort)
+    out = controller(landmarks(), [0] * 12, .01, {})
+    assert len(out) == 12 and np.isfinite(out).all()
+    for val, joint in zip(out, right_geort['joints']):
+        lo, hi = joint['limits']
+        assert lo - 1e-9 <= val <= hi + 1e-9
+
+    # Left hand has no bundled GeoRT checkpoint yet -> explicit RetargetingUnavailable.
+    left_geort = compile_system({
+        'assembly_version': 1,
+        'assembly_id': 'retarget_geort_left',
+        'revision': 1,
+        'instances': {
+            'hand': {
+                'plugin': 'morla.xhand.hand',
+                'parameters': {'side': 'left', 'retarget_backend': 'geort'},
+            }
+        },
+    })['instances'][0]
+    with pytest.raises(RetargetingUnavailable, match="side='left'"):
+        XHandRetargetController(left_geort)

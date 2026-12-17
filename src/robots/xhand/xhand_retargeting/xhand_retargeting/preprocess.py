@@ -120,3 +120,29 @@ def preprocess_xhand_landmarks(
     if mode == "legacy_xhand_pinky":
         joint_positions = adaptive_retargeting_xhand(joint_positions)
     return joint_positions
+
+
+def preprocess_xhand_geort_landmarks(
+    robot_raw_landmarks: np.ndarray,
+    side: str,
+    input_basis=None,
+) -> np.ndarray:
+    """Convert raw Unity landmarks to the unstretched GeoRT canonical frame.
+
+    Applies this hand's Unity -> hand-frame basis (defaulting to the legacy
+    XNero X flip), centers the wrist at the origin at true 1.0x metric scale
+    (without DexPilot's 1.05x scale or pinky stretch), and rotates into the
+    canonical hand frame (+X palm normal, +Y palm-to-thumb for right hand,
+    +Z palm-to-middle). Input is never modified in place.
+    """
+    side = str(side).strip().lower()
+    if side not in ("left", "right"):
+        raise ValueError("side must be 'left' or 'right'")
+
+    raw = _landmark_array(robot_raw_landmarks)
+    basis = LEGACY_X_FLIP if input_basis is None else _basis_matrix(input_basis, "input_basis")
+    legacy_axes = (basis @ raw.T).T
+    operator2mano = OPERATOR2MANO_RIGHT if side == "right" else OPERATOR2MANO_LEFT
+    centered = legacy_axes - legacy_axes[0:1, :]
+    frame = estimate_frame_from_hand_points(centered)
+    return centered @ frame @ operator2mano

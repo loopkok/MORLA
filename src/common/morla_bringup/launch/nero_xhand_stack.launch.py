@@ -206,6 +206,15 @@ def _setup(context, *args, **kwargs):
         retarget_share = get_package_share_directory(item.get("retarget_package", "xhand_retargeting"))
         retarget_config = os.path.join(retarget_share, item["retarget_params_file"])
         compatibility = item.get("retarget_compatibility", {})
+        side_backend = LaunchConfiguration(f"{side}_retarget_backend").perform(context).strip().lower()
+        global_backend = LaunchConfiguration("retarget_backend").perform(context).strip().lower() or "dexpilot"
+        hand_backend = side_backend or global_backend
+        if hand_backend not in ("dexpilot", "geort"):
+            raise RuntimeError(
+                f"XHand {side} retarget_backend must be 'dexpilot' or 'geort', got {hand_backend!r}"
+            )
+        geort_model_dir = LaunchConfiguration("geort_model_dir").perform(context).strip()
+        geort_device = LaunchConfiguration("geort_device").perform(context).strip() or "cpu"
         actions.append(
             Node(
                 package=item.get("retarget_package", "xhand_retargeting"),
@@ -215,7 +224,10 @@ def _setup(context, *args, **kwargs):
                 parameters=[{
                     "side": side,
                     "input_topic": "/hand_landmarks",
+                    "retarget_backend": hand_backend,
                     "retarget_config_file": retarget_config,
+                    "geort_model_dir": geort_model_dir,
+                    "geort_device": geort_device,
                     "description_model_id": item.get("description_model_id", f"xhand_{side}"),
                     "preprocess_mode": compatibility.get("preprocess_mode", "legacy_xhand_pinky"),
                     # Raw Unity landmarks -> the legacy XNero X flip. This is
@@ -227,7 +239,7 @@ def _setup(context, *args, **kwargs):
                     "joint_lower_limits": lower_limits,
                     "joint_upper_limits": upper_limits,
                     "smoothing_alpha": 0.7,
-                    "enable_thumb_fix": True,
+                    "enable_thumb_fix": hand_backend != "geort",
                     "require_armed": True,
                     "command_topic": item.get("command_topic", f"/{side}_hand/joint_commands"),
                     "target_topic": f"/{side}_hand/retarget_targets",
@@ -283,5 +295,10 @@ def generate_launch_description():
         DeclareLaunchArgument("enable_viewer", default_value="false"),
         DeclareLaunchArgument("left_serial_port", default_value=""),
         DeclareLaunchArgument("right_serial_port", default_value=""),
+        DeclareLaunchArgument("retarget_backend", default_value="dexpilot", description="dexpilot | geort"),
+        DeclareLaunchArgument("left_retarget_backend", default_value="", description="optional per-side override: dexpilot | geort"),
+        DeclareLaunchArgument("right_retarget_backend", default_value="", description="optional per-side override: dexpilot | geort"),
+        DeclareLaunchArgument("geort_model_dir", default_value="", description="optional GeoRT checkpoint directory override"),
+        DeclareLaunchArgument("geort_device", default_value="cpu", description="cpu | cuda | auto"),
         OpaqueFunction(function=_setup),
     ])

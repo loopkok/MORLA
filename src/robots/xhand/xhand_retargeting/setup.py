@@ -1,5 +1,6 @@
 import os
 from glob import glob
+from pathlib import Path
 from setuptools import find_packages, setup
 
 package_name = "xhand_retargeting"
@@ -13,6 +14,11 @@ setup(
         ("share/" + package_name, ["package.xml"]),
         ("share/" + package_name + "/launch", glob("launch/*.launch.py")),
         (os.path.join("share", package_name, "config"), glob("config/*.yml") + glob("config/*.yaml")),
+        *[
+            (f"share/{package_name}/{Path(path).parent.as_posix()}", [path])
+            for path in sorted(glob("models/**/*", recursive=True))
+            if Path(path).is_file()
+        ],
     ],
     install_requires=["setuptools", "numpy", "PyYAML"],
     maintainer="loopkok",

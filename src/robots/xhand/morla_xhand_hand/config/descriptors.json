@@ -46,6 +46,15 @@
         "enable_thumb_fix": {
           "type": "boolean"
         },
+        "geort_device": {
+          "default": "cpu",
+          "enum": [
+            "cpu",
+            "cuda",
+            "auto"
+          ],
+          "type": "string"
+        },
         "hand_id": {
           "minimum": 0,
           "type": "integer"
@@ -95,9 +104,10 @@
           "type": "number"
         },
         "retarget_backend": {
+          "default": "dexpilot",
           "enum": [
-            "official",
-            "dexpilot"
+            "dexpilot",
+            "geort"
           ],
           "type": "string"
         },
@@ -815,11 +825,25 @@
         "port_name",
         "hand_id",
         "initial_positions",
+        "retarget_backend",
+        "geort_device",
         "preprocess_mode",
         "index_bend_sign",
         "enable_thumb_fix"
       ],
-      "label": "XHand 灵巧手"
+      "label": "XHand 灵巧手",
+      "field_conditions": {
+        "geort_device": {
+          "retarget_backend": [
+            "geort"
+          ]
+        },
+        "preprocess_mode": {
+          "retarget_backend": [
+            "dexpilot"
+          ]
+        }
+      }
     }
   },
   {
