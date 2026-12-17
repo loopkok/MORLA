@@ -1,5 +1,15 @@
 # Changelog（MORLA）
 
+## 2026-12-17 — XHand 右手 GeoRT 神经网络重定向集成（Composable + ROS 2 双链路）
+
+- **纯 PyTorch 内聚推理与权重随包分发（提交 `71fa9c0`）**：将针对 `xhand_right.urdf`（基于 `human_alex.npy` 3,498 帧）训练完成的 GeoRT 右手模型（`last.pth` 380 KB / `config.json`）内置于 `xhand_retargeting/models/geort/xhand_right/` 并通过 `setup.py` 安装到 package share；新增纯 PyTorch 推理模块 `xhand_retargeting/geort_backend.py`（零 `sapien`/`open3d`/外部仓库依赖，延迟导入 `torch` 以保证静态 Catalog 发现与 `preflight` 不加载 PyTorch，默认 `geort_device=cpu`）。
+- **GeoRT 坐标系精准对齐**：保留原有 DexPilot 预处理 `preprocess_xhand_landmarks` 不动，新增 `preprocess_xhand_geort_landmarks` 输出无缩放、无小指拉伸的 `1.0x` GeoRT Canonical 坐标系（与训练预处理偏差 `< 1e-12`），继续支持绑定级 `input_basis` 覆盖。
+- **双链路接入与冻结基线保护**：
+  - Composable 主链路：`morla_xhand_hand/retargeting.py`（`XHandRetargetController` 与 `preflight`）及 `config/descriptors.json` 新增 `retarget_backend: ["dexpilot", "geort"]`（默认 `dexpilot`）与 `geort_device: ["cpu", "cuda", "auto"]`（默认 `cpu`），配置 `web.field_conditions` 条件显隐并更新 `morla_web_manager` 标签与 `web/dist/` 生产构建；`geort` 下默认关闭 DexPilot 专用的 `enable_thumb_fix`。
+  - Legacy ROS 2 链路：`xhand_dex_retargeting_node.py` 与 `nero_xhand_stack.launch.py` 新增 `retarget_backend`、`left_retarget_backend`、`right_retarget_backend`、`geort_model_dir`、`geort_device` 参数（支持单右手 `geort` 或双手 `left=dexpilot, right=geort` 混跑），不修改任何冻结 legacy profile YAML；对尚无内置权重的左手 `geort` 请求直接 fail-loud 报错，不静默回退。
+- **验证与边界**：在 GPU 机（Ubuntu 22.04 / ROS 2 Humble / `/usr/bin/python3` 3.10.12 + `torch 2.12.0+cpu`）上于 `71fa9c0` 验证 `scripts/build.sh --mode symlink`、`pure` **418 passed/3 skipped**、`fake` **39 passed**、`sim` **26 passed**、XHand ROS 单测 **77 passed**、`morla_core` 独立进程 ROS 单测 **16 passed**、Web `test:workcell` **48 passed** 与 `vite build`（88 modules）、安装态 ROS 2 节点实发 `JointState` 与 Composable/GeoRT 数值一致性（`max_diff = 0.00e+00`）以及 CPU 推理吞吐（`human_alex.npy` 3,498 帧均值 **0.473 ms/帧 ≈ 2,114 Hz**）。实体 XHand 硬件、Quest 3 实时追踪域差异验收及左手 GeoRT 模型训练未在本轮覆盖。
+- [实施与验证日志](docs/integrations/XHAND_GEORT_IMPLEMENTATION_2026-12-17.md)
+
 ## 2026-12-17 — 机器人描述资产与设备元数据归位所属包（统一计划收尾、日志归档与推送）
 
 - **资产与模型索引归位各机器人包**：Astral（`astral_description`，11 项）、Nero（`nero_description` 2 项独立 URDF 与工作站 `xnero_workstation_description` 4 项）、Wuji（`morla_wuji_description`，6 项）、XHand（`xhand_description`，4 项）、CR5（`cr5_description`，2 项）的 URDF/MJCF/mesh/启动与标定脚本迁入各自描述包并接入 `models.json`；FR3（`fr3_description`，2 项）与 MMK2（`mmk2_description`，2 项）并入统一索引。
