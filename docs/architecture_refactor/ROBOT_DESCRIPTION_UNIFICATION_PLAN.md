@@ -69,5 +69,5 @@
 - 基线对比覆盖 20 份可编译装配、61 份设备与控制器描述符、389 个历史资源文件。Resolved 快照和受比对的文件摘要一致。
 - macOS 本地联合回归 336 项通过，使用已安装的 MMK2 插件和 OpenGL，覆盖 CR5/FR3/MMK2 仿真、Web、运行时和手部重定向。外部 wheel 在隔离安装后通过模型发现、预检和录制回归。
 - 用 Humble 的 ament 构建工具在独立安装前缀验证普通安装与符号链接安装。两种安装均检查了 33 条模型记录、冻结清单的 28 个模型和 358 项资产、Pinocchio/MuJoCo 模型加载及已安装控制器入口。CI 增加 Ubuntu ROS Humble 两种安装布局检查。未连接真实机器人或验证其使能、停止和遥操表现。
-- 收尾清理（2026-12-08）：删除遗留的 `* 2*` 副本与失效软链（含 `src/robot_description/urdf/nero 2` 等 12 项）及根目录下未跟踪的 `MUJOCO_LOG.TXT`（并在 `.gitignore` 忽略）；修复迁移后的关联测试与配置残余（`workcell.test.mjs` 加载独立机器人包描述符、`test_teleop_events.py` 在无 `rclpy` 纯层环境隔离 stub、`xnero_mujoco_sim` 测试切回 `xnero_workstation_description`、`morla_fr3_driver` 移除多余 `robot_description` 仿真依赖并改用 `morla_runtime.composable_scene`）。
-- 计划状态：**已完成收尾**（本地 macOS 离线全层与 Web/资产回归验证通过；Ubuntu ROS Humble `colcon build` 与真机行为仍需在 Linux/真机环境验证，CI 见 `.github/workflows/composable.yml`）。
+- 收尾清理（2026-12-08，提交 `de4870c`）：删除遗留的 `* 2*` 副本与失效软链（含 `src/robot_description/urdf/nero 2` 等 12 项）及根目录下未跟踪的 `MUJOCO_LOG.TXT`（并在 `.gitignore` 忽略）；修复迁移后的关联测试与配置残余（`workcell.test.mjs` 加载独立机器人包描述符、`test_teleop_events.py` 在无 `rclpy` 纯层环境隔离 stub、`xnero_mujoco_sim` 测试切回 `xnero_workstation_description`、`morla_fr3_driver` 移除多余 `robot_description` 仿真依赖并改用 `morla_runtime.composable_scene`）。
+- 计划状态（2026-12-17 归档）：**已完成收尾与推送前全层验证**，详细实测数据与未覆盖边界见 [实施与验证日志](ROBOT_DESCRIPTION_IMPLEMENTATION_2026-12-17.md)；Ubuntu ROS Humble `colcon build` 与真机行为仍需在 Linux/真机环境验证，CI 见 `.github/workflows/composable.yml`。
