@@ -8,6 +8,8 @@
 
 XHand 右手 GeoRT 神经网络重定向集成（Composable + ROS 2 双链路与 CPU 推理基准）见 [实施与验证日志](integrations/XHAND_GEORT_IMPLEMENTATION_2026-12-17.md)。
 
+XHand 双手 CausalGeoRT V3.7 因果时序抗遮挡重定向、真机排他锁修复与评测工具链见 [实施与验证日志](integrations/XHAND_CAUSAL_GEORT_IMPLEMENTATION_2026-12-22.md) 与 [V2–V3.7 演进及评测规范](integrations/XHAND_V2_REAL_ROBOT_REVIEW_V3_OCCLUSION_DESIGN_AND_EVAL_PROTOCOL_2026-12-18.md)。
+
 FR3 当前 SDK 已在本地切换为 V2.1.5 / Robot V3.8.5（20003 + 20004），详见 [SDK 迁移说明](integrations/FR3_SDK_2_1_5_MIGRATION.md)。本轮尚未同步主机。
 
 # 排查经验索引（Troubleshooting & Investigation）

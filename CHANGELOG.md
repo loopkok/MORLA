@@ -1,5 +1,19 @@
 # Changelog（MORLA）
 
+## 2026-12-22 — XHand 双手 CausalGeoRT V3.7 因果时序抗遮挡重定向、真机排他锁修复与评测工具链
+
+- **纯 PyTorch 自包含 CausalGeoRT V3.7-Full 后端与左右手双模型集成（提交 `ec1126c`）**：
+  - 在 `xhand_retargeting` 新增纯 PyTorch 推理模块 `causal_geort_backend.py`（零 `sapien`/`open3d`/外部训练仓依赖，延迟导入 `torch` 与可选 ROS 2 位姿监听，兼容 V1/V2 与 V3–V3.7 权重）并随包分发左右手 **V3.7-Full** 双模型（`models/causal_geort/xhand_{left,right}/last.pth`，各 `478,385` 参数 / `~1.85 MiB`）。
+  - 核心算法历经 **V1 → V2 → V3 → V3.5 → V3.6 → V3.7-Full** 实机闭环演进，集成尺度与掌拱不变特征、3D 头显视线射线 + 12 点掌背自遮挡（`u_palm`）、16 帧因果路径曲折度抖动检测器（`u_flicker`）、3D 遮挡门控 `u_finger_freeze`、背手尺侧分级权重、不确定度调制自适应 One-Euro 安全投影（含 `dedup` 收敛保护）、Quest 3 拇指 $C^1$ 工作空间重映射，以及 V3 双时间尺度时空网络（`SpatialAttn + Banded W=8 Transformer + VG-GRU + Auxiliary Pinch-Intent Head`）与零外设多视角翻腕自标定配对训练。
+- **Composable + Web 工作站 + Legacy ROS 2 双链路无缝切换**：
+  - `morla_xhand_hand`（`retargeting.py` / `config/descriptors.json`）、`morla_web_manager`（`workcell.ts` 及重建 `web/dist/assets/index-BULDgIVL.js`）、`xhand_dex_retargeting_node.py` 与 `nero_xhand_stack.launch.py` 扩展 `retarget_backend: ["dexpilot", "geort", "causal_geort"]`（保持默认 `dexpilot` 与原版 `geort` 不变），新增 `causal_geort_use_safety`、`causal_geort_thumb_remap`、`causal_geort_use_sightline` 条件显隐开关；通过 `outputs_hardware_index_bend` 避免右手 `index_bend_joint` 二次翻转裁剪，`causal_geort` 下默认关闭 `enable_thumb_fix` 且在 ROS 节点自动置 `smoothing_alpha=1.0` 并支持 `/quest3/head_pose` 与 `/quest3/{side}_wrist_pose` 订阅及状态复位。
+- **真机排他锁传递与门控状态回传修复**：
+  - `morla_native_bridge/native_ros.py` 新增 `_resolve_ros2_run_argv()` 直接拉起已安装可执行文件，解决 `ros2 run` 内部 `close_fds=True` 关闭 `MORLA_RUNTIME_LOCK_FD` 导致 `LegacyDeviceGuard` 报 `INVALID_RUNTIME_LOCK_DELEGATION` 的问题，并在门控 ACK 循环中每 `0.1 s` 重发门控标志；`xhand_adapter/adapter_node.py` 在 `_on_armed`/`_on_disarm` 中即时推送状态。
+- **只读录制与真机同源评测工具链**：
+  - 新增 `tools/quest3_stage0_recorder.py`（只读双订阅 + 3D 手部 Web 可视化 + 掌面朝向 `c_view` 绿灯提示 + 翻腕配对/捏合平移配方）、`tools/xhand_ch3_metrics.py`（纯 NumPy 解析式 URDF FK、40 对胶囊自碰撞与表 3.3/3.4 + 300-DPI 出图）与 `tools/xhand_ch3_real_eval.py`（`prepare-segments` / `replay` / `record-live` / `analyze` / `status` 同源真机回放与闭环评测 CLI）；`.gitignore` 排除 `data/stage0_quest3/`、`data/ch3_real_eval/`、`data/ch3_eval_checkpoints/` 实录归档目录。
+- **验证与量化指标**：在 GPU 机于 `ec1126c` 验证 `scripts/build.sh --mode symlink`（6 packages 通过）、`pure` **420 passed/3 skipped**、`fake` **39 passed**、`sim` **26 passed**、`xhand_retargeting` 单测 **71 passed**（XHand+retargeting 合并 **94 passed**）、`test_native_bridge.py` **12 passed**、Web `test:workcell` **48 passed** 与 `vite build`（88 modules）、工具脚本 `py_compile` 通过；离线与 robot 机实测达成 **Gate 1–8 全绿**（真实背手 25 s 动态基准无名指/小指峰值误摆降 -75%、超阈值误触发清零至 `0.0%`，反手直立食指误捏 `0.00%`，松手粘滞 `≤ 1.5 mm`）、左右手流式输出与训练框架 **`0.000e+00 rad`** 按位一致，robot 机单线程 CPU 全链路推理 **`3.500 ms/帧（286 Hz）`**（右手）/ **`3.451 ms/帧（290 Hz）`**（左手）。
+- [实施与验证日志](docs/integrations/XHAND_CAUSAL_GEORT_IMPLEMENTATION_2026-12-22.md) · [Stage 0 诊断与第三章路线](docs/integrations/XHAND_STAGE0_DIAGNOSIS_AND_CHAPTER3_ROADMAP_2026-12-17.md) · [纯净集与幽灵骤弯解法](docs/integrations/XHAND_CLEAN_TRAIN_ANALYSIS_AND_QUEST3_SOLUTIONS_2026-12-17.md) · [V1→V2 真机复盘](docs/integrations/XHAND_REAL_ROBOT_V1_FEEDBACK_AND_V2_OPTIMIZATION_2026-12-18.md) · [V2→V3.7 因果自遮挡演进与评测规范](docs/integrations/XHAND_V2_REAL_ROBOT_REVIEW_V3_OCCLUSION_DESIGN_AND_EVAL_PROTOCOL_2026-12-18.md)
+
 ## 2026-12-17 — XHand 右手 GeoRT 神经网络重定向集成（Composable + ROS 2 双链路）
 
 - **纯 PyTorch 内聚推理与权重随包分发（提交 `71fa9c0`）**：将针对 `xhand_right.urdf`（基于 `human_alex.npy` 3,498 帧）训练完成的 GeoRT 右手模型（`last.pth` 380 KB / `config.json`）内置于 `xhand_retargeting/models/geort/xhand_right/` 并通过 `setup.py` 安装到 package share；新增纯 PyTorch 推理模块 `xhand_retargeting/geort_backend.py`（零 `sapien`/`open3d`/外部仓库依赖，延迟导入 `torch` 以保证静态 Catalog 发现与 `preflight` 不加载 PyTorch，默认 `geort_device=cpu`）。
