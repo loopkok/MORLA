@@ -20,6 +20,25 @@ _SUPPORTED = {'morla.nero.arm', 'morla.astral.arm', 'morla.astral.gripper',
               'morla.xhand.hand', 'morla.wuji.hand'}
 
 
+def _resolve_ros2_run_argv(argv):
+    """Resolve ['ros2', 'run', pkg, exe, ...] directly to its installed executable.
+
+    ros2 run spawns its child with close_fds=True, stripping MORLA_RUNTIME_LOCK_FD
+    passed via pass_fds and causing LegacyDeviceGuard to fail with
+    INVALID_RUNTIME_LOCK_DELEGATION.
+    """
+    if len(argv) >= 4 and argv[0] == 'ros2' and argv[1] == 'run':
+        try:
+            from pathlib import Path
+            from ament_index_python.packages import get_package_prefix
+            candidate = Path(get_package_prefix(argv[2])) / 'lib' / argv[2] / argv[3]
+            if candidate.is_file() and os.access(candidate, os.X_OK):
+                return [str(candidate), *argv[4:]]
+        except Exception:
+            pass
+    return argv
+
+
 def _node(package, executable, name, namespace, parameters, remaps):
     argv = ['ros2', 'run', package, executable, '--ros-args', '-r', '__node:=' + name,
             '-r', '__ns:=' + namespace]
@@ -166,7 +185,7 @@ class NativeRosTransport:
         env['MORLA_RUNTIME_LOCK_FD'], env['MORLA_RESOURCE_ROOT'] = str(lane_fd), str(resource_root)
         try:
             for argv in plan['argv']:
-                self.processes.start(argv, trusted=True, env=env, pass_fds=(lane_fd,))
+                self.processes.start(_resolve_ros2_run_argv(argv), trusted=True, env=env, pass_fds=(lane_fd,))
         except Exception:
             self.close()
             raise
@@ -239,10 +258,15 @@ class NativeRosTransport:
             # readiness, and never claim verified physical stop from this alone.
             message = self.Bool()
             message.data = True
-            self.flags[(key, operation)].publish(message)
+            pub = self.flags[(key, operation)]
             began = self.clock()
             deadline = time.monotonic() + timeout
+            next_pub = 0.0
             while time.monotonic() < deadline:
+                now = time.monotonic()
+                if now >= next_pub:
+                    pub.publish(message)
+                    next_pub = now + 0.1
                 with self.lock:
                     stamp, status = self.statuses.get(key, (0, {}))
                 if stamp >= began and status.get('armed') is (operation == 'enable'):

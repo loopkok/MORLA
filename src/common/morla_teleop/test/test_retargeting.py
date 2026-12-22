@@ -202,3 +202,50 @@ def test_xhand_geort_bundled_right_model_and_preflight(monkeypatch):
     })['instances'][0]
     with pytest.raises(RetargetingUnavailable, match="side='left'"):
         XHandRetargetController(left_geort)
+
+
+@pytest.mark.parametrize('side', ['left', 'right'])
+def test_xhand_causal_geort_bundled_both_sides_and_preflight(side, monkeypatch):
+    import importlib.util
+
+    hand = compile_system({
+        'assembly_version': 1,
+        'assembly_id': f'retarget_causal_geort_{side}',
+        'revision': 1,
+        'instances': {
+            'hand': {
+                'plugin': 'morla.xhand.hand',
+                'parameters': {
+                    'side': side,
+                    'retarget_backend': 'causal_geort',
+                    'geort_device': 'cpu',
+                    'causal_geort_use_safety': True,
+                    'causal_geort_thumb_remap': True,
+                    'causal_geort_use_sightline': False,
+                },
+            }
+        },
+    })['instances'][0]
+
+    real_find_spec = importlib.util.find_spec
+    monkeypatch.setattr(
+        importlib.util,
+        'find_spec',
+        lambda name: None if name == 'dex_retargeting' else real_find_spec(name),
+    )
+    report = controller_availability('morla.xhand.retarget', hand)
+    assert report['missing_dependencies'] == [] if real_find_spec('torch') is not None else 'torch' in report['missing_dependencies']
+    assert 'dex_retargeting' not in report['missing_dependencies']
+
+    pytest.importorskip('torch')
+    controller = XHandRetargetController(hand)
+    assert controller.backend == 'causal_geort'
+    raw = landmarks()
+    out1 = controller(raw, [0] * 12, 1.0 / 84.0, {})
+    assert len(out1) == 12 and np.isfinite(out1).all()
+    for val, joint in zip(out1, hand['joints']):
+        lo, hi = joint['limits']
+        assert lo - 1e-9 <= val <= hi + 1e-9
+    controller.reset()
+    out2 = controller(raw, [0] * 12, 1.0 / 84.0, {})
+    np.testing.assert_allclose(out2, out1, atol=1e-6)

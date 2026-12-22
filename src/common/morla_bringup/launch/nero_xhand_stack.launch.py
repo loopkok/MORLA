@@ -209,12 +209,15 @@ def _setup(context, *args, **kwargs):
         side_backend = LaunchConfiguration(f"{side}_retarget_backend").perform(context).strip().lower()
         global_backend = LaunchConfiguration("retarget_backend").perform(context).strip().lower() or "dexpilot"
         hand_backend = side_backend or global_backend
-        if hand_backend not in ("dexpilot", "geort"):
+        if hand_backend not in ("dexpilot", "geort", "causal_geort"):
             raise RuntimeError(
-                f"XHand {side} retarget_backend must be 'dexpilot' or 'geort', got {hand_backend!r}"
+                f"XHand {side} retarget_backend must be 'dexpilot', 'geort', or 'causal_geort', got {hand_backend!r}"
             )
         geort_model_dir = LaunchConfiguration("geort_model_dir").perform(context).strip()
         geort_device = LaunchConfiguration("geort_device").perform(context).strip() or "cpu"
+        cg_use_safety = LaunchConfiguration("causal_geort_use_safety").perform(context).strip().lower() != "false"
+        cg_thumb_remap = LaunchConfiguration("causal_geort_thumb_remap").perform(context).strip().lower() != "false"
+        cg_use_sightline = LaunchConfiguration("causal_geort_use_sightline").perform(context).strip().lower() != "false"
         actions.append(
             Node(
                 package=item.get("retarget_package", "xhand_retargeting"),
@@ -228,6 +231,9 @@ def _setup(context, *args, **kwargs):
                     "retarget_config_file": retarget_config,
                     "geort_model_dir": geort_model_dir,
                     "geort_device": geort_device,
+                    "causal_geort_use_safety": cg_use_safety,
+                    "causal_geort_thumb_remap": cg_thumb_remap,
+                    "causal_geort_use_sightline": cg_use_sightline,
                     "description_model_id": item.get("description_model_id", f"xhand_{side}"),
                     "preprocess_mode": compatibility.get("preprocess_mode", "legacy_xhand_pinky"),
                     # Raw Unity landmarks -> the legacy XNero X flip. This is
@@ -238,8 +244,8 @@ def _setup(context, *args, **kwargs):
                                                                    compatibility.get("index_bend_sign", 1.0))),
                     "joint_lower_limits": lower_limits,
                     "joint_upper_limits": upper_limits,
-                    "smoothing_alpha": 0.7,
-                    "enable_thumb_fix": hand_backend != "geort",
+                    "smoothing_alpha": 0.7 if hand_backend != "causal_geort" else 1.0,
+                    "enable_thumb_fix": hand_backend == "dexpilot",
                     "require_armed": True,
                     "command_topic": item.get("command_topic", f"/{side}_hand/joint_commands"),
                     "target_topic": f"/{side}_hand/retarget_targets",
@@ -295,10 +301,13 @@ def generate_launch_description():
         DeclareLaunchArgument("enable_viewer", default_value="false"),
         DeclareLaunchArgument("left_serial_port", default_value=""),
         DeclareLaunchArgument("right_serial_port", default_value=""),
-        DeclareLaunchArgument("retarget_backend", default_value="dexpilot", description="dexpilot | geort"),
-        DeclareLaunchArgument("left_retarget_backend", default_value="", description="optional per-side override: dexpilot | geort"),
-        DeclareLaunchArgument("right_retarget_backend", default_value="", description="optional per-side override: dexpilot | geort"),
+        DeclareLaunchArgument("retarget_backend", default_value="dexpilot", description="dexpilot | geort | causal_geort"),
+        DeclareLaunchArgument("left_retarget_backend", default_value="", description="optional per-side override: dexpilot | geort | causal_geort"),
+        DeclareLaunchArgument("right_retarget_backend", default_value="", description="optional per-side override: dexpilot | geort | causal_geort"),
         DeclareLaunchArgument("geort_model_dir", default_value="", description="optional GeoRT checkpoint directory override"),
         DeclareLaunchArgument("geort_device", default_value="cpu", description="cpu | cuda | auto"),
+        DeclareLaunchArgument("causal_geort_use_safety", default_value="true", description="enable per-finger safety projection"),
+        DeclareLaunchArgument("causal_geort_thumb_remap", default_value="true", description="enable Quest 3 C1 thumb remap"),
+        DeclareLaunchArgument("causal_geort_use_sightline", default_value="true", description="enable 3D sightline occlusion prior"),
         OpaqueFunction(function=_setup),
     ])

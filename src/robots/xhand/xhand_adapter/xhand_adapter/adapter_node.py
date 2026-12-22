@@ -121,10 +121,12 @@ class XHandAdapterNode(Node):
 
     def _on_armed(self, msg: Bool):
         self._armed = bool(msg.data)
+        self._publish_status()
 
     def _on_disarm(self, msg: Bool):
         if msg.data:
             self._armed = False
+            self._publish_status()
 
     def _command_permitted(self) -> bool:
         activity = self._lease.activity

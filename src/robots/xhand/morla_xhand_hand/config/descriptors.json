@@ -37,6 +37,18 @@
         "can_channel": {
           "type": "string"
         },
+        "causal_geort_thumb_remap": {
+          "default": true,
+          "type": "boolean"
+        },
+        "causal_geort_use_safety": {
+          "default": true,
+          "type": "boolean"
+        },
+        "causal_geort_use_sightline": {
+          "default": true,
+          "type": "boolean"
+        },
         "control_board_ip": {
           "type": "string"
         },
@@ -107,7 +119,8 @@
           "default": "dexpilot",
           "enum": [
             "dexpilot",
-            "geort"
+            "geort",
+            "causal_geort"
           ],
           "type": "string"
         },
@@ -827,6 +840,9 @@
         "initial_positions",
         "retarget_backend",
         "geort_device",
+        "causal_geort_use_safety",
+        "causal_geort_thumb_remap",
+        "causal_geort_use_sightline",
         "preprocess_mode",
         "index_bend_sign",
         "enable_thumb_fix"
@@ -835,7 +851,23 @@
       "field_conditions": {
         "geort_device": {
           "retarget_backend": [
-            "geort"
+            "geort",
+            "causal_geort"
+          ]
+        },
+        "causal_geort_use_safety": {
+          "retarget_backend": [
+            "causal_geort"
+          ]
+        },
+        "causal_geort_thumb_remap": {
+          "retarget_backend": [
+            "causal_geort"
+          ]
+        },
+        "causal_geort_use_sightline": {
+          "retarget_backend": [
+            "causal_geort"
           ]
         },
         "preprocess_mode": {

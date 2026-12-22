@@ -10,13 +10,13 @@ _XHAND=('thumb_bend_joint','thumb_rota_joint1','thumb_rota_joint2','index_bend_j
 
 def _selected_backend(parameters):
     selected=str(parameters.get('retarget_backend','dexpilot')).strip().lower()
-    if selected not in {'dexpilot','geort'}:
-        raise ValueError(f"unsupported XHand retarget_backend: {selected!r} (expected 'dexpilot' or 'geort')")
+    if selected not in {'dexpilot','geort','causal_geort'}:
+        raise ValueError(f"unsupported XHand retarget_backend: {selected!r} (expected 'dexpilot', 'geort', or 'causal_geort')")
     return selected
 
 
 class XHandRetargetController:
-    """Raw Unity landmarks -> XHand DexPilot or GeoRT neural retargeting."""
+    """Raw Unity landmarks -> XHand DexPilot, GeoRT, or CausalGeoRT neural retargeting."""
     synchronous_reanchor=True
     def __init__(self,instance,retargeter=None):
         self.instance=instance;self.parameters=instance.get('parameters',{})
@@ -34,6 +34,17 @@ class XHandRetargetController:
                         device=self.parameters.get('geort_device','cpu'),
                     )
                 except Exception as exc:raise RetargetingUnavailable('XHand GeoRT retargeting unavailable: '+str(exc)) from exc
+            elif self.backend=='causal_geort':
+                try:
+                    from xhand_retargeting.causal_geort_backend import XHandCausalGeoRTBackend
+                    retargeter=XHandCausalGeoRTBackend(
+                        side=self.side,
+                        device=self.parameters.get('geort_device','cpu'),
+                        use_safety=bool(self.parameters.get('causal_geort_use_safety',True)),
+                        thumb_remap=bool(self.parameters.get('causal_geort_thumb_remap',True)),
+                        use_sightline=bool(self.parameters.get('causal_geort_use_sightline',True)),
+                    )
+                except Exception as exc:raise RetargetingUnavailable('XHand CausalGeoRT retargeting unavailable: '+str(exc)) from exc
             else:
                 try:
                     import yaml
@@ -69,12 +80,17 @@ class XHandRetargetController:
         # matrix. Binding parameters win over the hand instance so one shared
         # hand instance can serve different rigs.
         basis=_hand_input_basis(parameters,self.parameters)
+        raw_points=_landmarks(value)
         if self.backend=='geort':
-            points=preprocess_xhand_geort_landmarks(_landmarks(value),self.side,input_basis=basis)
+            points=preprocess_xhand_geort_landmarks(raw_points,self.side,input_basis=basis)
             output=np.asarray(self.retargeter.retarget(points),dtype=float)
             default_thumb_fix=False
+        elif self.backend=='causal_geort':
+            points=preprocess_xhand_geort_landmarks(raw_points,self.side,input_basis=basis)
+            output=np.asarray(self.retargeter.retarget(points,raw_unity=raw_points,dt=dt),dtype=float)
+            default_thumb_fix=False
         else:
-            points=preprocess_xhand_landmarks(_landmarks(value),self.side,
+            points=preprocess_xhand_landmarks(raw_points,self.side,
                                               self.parameters.get('preprocess_mode','legacy_xhand_pinky'),
                                               input_basis=basis)
             optimizer=self.retargeter.optimizer;indices=optimizer.target_link_human_indices
@@ -88,7 +104,8 @@ class XHandRetargetController:
         result={name:float(lookup[prefix+name]) for name in _XHAND}
         sign=self.parameters.get('index_bend_sign',-1.0 if self.side=='right' else 1.0)
         if sign not in {-1.0,1.0}:raise ValueError('index_bend_sign must be +/-1')
-        result['index_bend_joint']*=sign
+        if not getattr(self.retargeter,'outputs_hardware_index_bend',False):
+            result['index_bend_joint']*=sign
         if self.parameters.get('enable_thumb_fix',default_thumb_fix):
             mcp,ip,tip=points[2],points[3],points[4]
             straightness=float(np.linalg.norm(tip-mcp))/max(float(np.linalg.norm(ip-mcp)+np.linalg.norm(tip-ip)),.001)
@@ -102,6 +119,6 @@ def create_controller(context):
 
 def preflight(instance):
     backend=str(instance.get('parameters',{}).get('retarget_backend','dexpilot')).strip().lower()
-    if backend=='geort':
+    if backend in {'geort','causal_geort'}:
         return ['xhand_retargeting', 'torch']
     return ['xhand_retargeting', 'dex_retargeting', 'ament_index_python']
