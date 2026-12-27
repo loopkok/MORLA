@@ -1,5 +1,18 @@
 # Changelog（MORLA）
 
+## 2026-12-27 — XHand 双手 CausalGeoRT V4-Full 双向特权蒸馏升级、表 3.2b 消融与第三章评测套件升级
+
+- **零推理开销双向特权蒸馏升级（V3.7-Full → V4-Full 双手定版权重）**：
+  - 部署期网络结构保持与 V3.7 **100% 一致**（`CausalRetargetNetV3`，`478,385` 参数 / `~1.85 MiB`，`strict=True` 无缝加载，无任何后端推理代码改动或算力开销），在离线训练侧引入「两阶段双向特权教师（`PrivilegedTeacherNet`，1.42M 参数，全窗 `T=24` 对称相对偏置双向注意力 + 零相位双向分指 GRU + 非捏合 DFDI 铰链正则）→ 在线因果学生」混合蒸馏框架（`Action/Vel/Acc KD` + 遮挡加权分指隐特征与 `VG-GRU` 持久记忆蒸馏 + 真实 67 段翻腕背手教师蒸馏 + 软捏合 Logit KD + 余弦退火 + 高不确定度重入阻尼 + EMA）。
+  - 随包更新左右手 **V4-Full** 定版权重：`models/causal_geort/xhand_right/last.pth`（右手 Epoch 20 `ema_best.pth`，MD5 `3b651e585e3746059601a164596c3c1f`）与 `models/causal_geort/xhand_left/last.pth`（左手 Epoch 30 `ema_last.pth`，MD5 `eaa957146dd89d78d1938aafa9303510`）；`212413` 洁净全集左右手 12 关节同符号镜像平均绝对误差低至 **`1.04°`**。
+- **第三章真机对比评测套件升级（`tools/xhand_ch3_metrics.py` & `tools/xhand_ch3_real_eval.py`）**：
+  - 扩展 `R1`–`R5` 标准化切片（含 `R3_backhand_pinch` 背手四指捏合与 `R5_backhand_pinky_dynamic` 25 s 背手静止后排小指抗抖专项基准），新增表 3.3b（`table_3_3b_backhand_ablation.tex`）与图 3.3d（`fig_3_3d_backhand_v37_ablation`）自动生成。
+  - 默认主方法升级为 `causal_v4`（`CausalHand V4 (Ours)`），支持 `causal_v37`（读取归档 `v37_{side}.pth`）、`causal_v4_ablation_a / b` 与 `causal_v4_{nosafety,nosightline,noremap}` 在线消融档位，并在 LaTeX 表 3.3 / 3.3b / 3.4 中自动加粗最终主方法。
+- **验证与量化指标（R1–R5 同源回放 + Gates 1–8 + 表 3.2b 蒸馏消融 + 双端实机主机）**：
+  - 较 `V3.7-Full` 全面跃升：跨轨迹 **DFDI p95 降 -23.1%**（`35.5° → 27.3°`）、非捏合 **自碰撞率降 -28.1%**（`3.99% → 2.87%`）、机械滞后 $\tau_{\text{lag}}$ 降 `-33%`（`6.0 → 4.0 ms`，`R3` 背手 `10 → 0 ms`）、R3+R5 **直食指误捏率降 -44%**（`1.63% → 0.91%`，Gate 2 `174026` 保持严格 `0/4691 = 0.00%`）、Gate 2 背手小指 `F08 <25mm` 命中率 **+8%**（`48% → 56%`）、Gate 7 未见 3 Hz 翻转四指压至 **`[1.3, 8.3, 8.2, 8.3]°`**、`230102` 12 段真实背手弯曲 MAE 四指全面最优 **`[2.1, 2.8, 5.3, 2.4]°`**、R5 主动食指 ROM 升至 `44.8°` 且静止无名指/小指峰值压至 `7.4° / 7.8°`（`Ring>20° = 0.0% / Pinky>10° = 0.0%`），`212413` 洁净集静态抖动降至 `0.411°` 且 `Thumb R2 = 89.2°/89.8°` 严格零退化。
+  - GPU 机与 robot 机（`loopkok-Nitro-AN515-45`）均通过 `colcon build --packages-select xhand_retargeting --symlink-install` 与 **`71/71 pytest`**；500 帧 `230102` 第 5 组流式按位等价误差 **右手/左手均为 `0.000e+00 rad`**；单线程 CPU 端到端推理延迟：GPU 机右手 `2.986 ms（335 Hz）` / 左手 `2.269 ms（441 Hz）`，robot 机右手 **`2.898 ms（p95 3.165 ms，345 Hz）`** / 左手 **`2.161 ms（p95 2.464 ms，463 Hz）`**。
+- [V4 双向特权蒸馏报告与表 3.2b 完整消融](docs/integrations/XHAND_V4_PRIVILEGED_DISTILLATION_PROTOTYPE_AND_PLAN_2026-12-26.md) · [V2–V4 演进与评测规范（含 §8.7–8.8）](docs/integrations/XHAND_V2_REAL_ROBOT_REVIEW_V3_OCCLUSION_DESIGN_AND_EVAL_PROTOCOL_2026-12-18.md)
+
 ## 2026-12-22 — XHand 双手 CausalGeoRT V3.7 因果时序抗遮挡重定向、真机排他锁修复与评测工具链
 
 - **纯 PyTorch 自包含 CausalGeoRT V3.7-Full 后端与左右手双模型集成（提交 `ec1126c`）**：
