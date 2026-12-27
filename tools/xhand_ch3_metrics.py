@@ -65,8 +65,21 @@ METHOD_DISPLAY_NAMES = {
     "geort": "GeoRT",
     "causal_v1": "CausalHand V1",
     "causal_v2": "CausalHand V2",
-    "causal_v3": "CausalHand V3 (Ours)",
+    "causal_v3": "CausalHand V3",
+    "causal_v35": "CausalHand V3.5",
+    "causal_v36": "CausalHand V3.6",
     "causal_v3_noremap": "CausalHand V3 (w/o Remap)",
+    "causal_v37_nosafety": "V3.7 w/o Safety",
+    "causal_v37_nosightline": "V3.7 w/o Sightline",
+    "causal_v37_noremap": "V3.7 w/o Remap",
+    "causal_v37": "CausalHand V3.7",
+    "causal_v4_ablation_a": "V4-A (Action KD)",
+    "causal_v4_ablation_b": "V4-B (+Mem/Feat KD)",
+    "causal_v4_nosafety": "V4 w/o Safety",
+    "causal_v4_nosightline": "V4 w/o Sightline",
+    "causal_v4_noremap": "V4 w/o Remap",
+    "causal_v4": "CausalHand V4 (Ours)",
+    "causal_geort": "CausalHand V4 (Ours)",
 }
 
 METHOD_ORDER = (
@@ -75,7 +88,20 @@ METHOD_ORDER = (
     "causal_v1",
     "causal_v2",
     "causal_v3",
+    "causal_v35",
+    "causal_v36",
     "causal_v3_noremap",
+    "causal_v37_nosafety",
+    "causal_v37_nosightline",
+    "causal_v37_noremap",
+    "causal_v37",
+    "causal_v4_ablation_a",
+    "causal_v4_ablation_b",
+    "causal_v4_nosafety",
+    "causal_v4_nosightline",
+    "causal_v4_noremap",
+    "causal_v4",
+    "causal_geort",
 )
 
 METHOD_COLORS = {
@@ -83,8 +109,21 @@ METHOD_COLORS = {
     "geort": "#D97706",
     "causal_v1": "#7C3AED",
     "causal_v2": "#0D9488",
-    "causal_v3": "#DC2626",
+    "causal_v3": "#EA580C",
+    "causal_v35": "#6366F1",
+    "causal_v36": "#0891B2",
     "causal_v3_noremap": "#EC4899",
+    "causal_v37_nosafety": "#F59E0B",
+    "causal_v37_nosightline": "#9333EA",
+    "causal_v37_noremap": "#EC4899",
+    "causal_v37": "#059669",
+    "causal_v4_ablation_a": "#84CC16",
+    "causal_v4_ablation_b": "#14B8A6",
+    "causal_v4_nosafety": "#F59E0B",
+    "causal_v4_nosightline": "#9333EA",
+    "causal_v4_noremap": "#EC4899",
+    "causal_v4": "#DC2626",
+    "causal_geort": "#DC2626",
 }
 
 TASK_NAMES = {
@@ -587,11 +626,24 @@ def evaluate_replay_npz(npz_path: str | Path, fk: Optional[XHandURDFFK] = None) 
         else float("nan")
     )
 
+    # Detect R5 dynamic rear-finger anti-chatter clip early (not a pinch-hold benchmark)
+    stage_ids = np.asarray(data["stage_ids"], dtype=np.int32) if "stage_ids" in data.files else np.zeros((n,), dtype=np.int32)
+    stage_names = [str(s) for s in data["stage_names"]] if "stage_names" in data.files else []
+    is_r5_clip = ("r5" in clip_name.lower()) or ("pinky_dynamic" in clip_name.lower()) or any(
+        "pinky_static" in sname.lower() for sname in stage_names
+    )
+
     # 2. Four-finger pinch closure (on frames where human finger is actively pinching thumb < 30 mm)
+    #    Skipped on R5 (rapid thumb-index dynamic curl clip, not a pinch-hold benchmark).
     pinch_med_mm: Dict[str, float] = {}
     pinch_p10_mm: Dict[str, float] = {}
     pinch_counts: Dict[str, int] = {}
     for fi, fname in enumerate(("index", "middle", "ring", "pinky")):
+        if is_r5_clip:
+            pinch_counts[fname] = 0
+            pinch_med_mm[fname] = float("nan")
+            pinch_p10_mm[fname] = float("nan")
+            continue
         # Active pinch for finger fi: human tip distance < 30 mm AND closest among the 4 fingers
         is_closest = np.argmin(h_pinch_mm, axis=1) == fi
         pmask = valid & (h_pinch_mm[:, fi] < 30.0) & is_closest
@@ -642,8 +694,6 @@ def evaluate_replay_npz(npz_path: str | Path, fk: Optional[XHandURDFFK] = None) 
         if "palm_view_cos" in data.files
         else np.full((n,), np.nan)
     )
-    stage_ids = np.asarray(data["stage_ids"], dtype=np.int32) if "stage_ids" in data.files else np.zeros((n,), dtype=np.int32)
-    stage_names = [str(s) for s in data["stage_names"]] if "stage_names" in data.files else []
 
     occ_frame = np.zeros((n,), dtype=bool)
     if np.isfinite(c_view).any():
@@ -658,6 +708,78 @@ def evaluate_replay_npz(npz_path: str | Path, fk: Optional[XHandURDFFK] = None) 
 
     reentry_step = step_valid & (dt_ms[1:] > 30.0)
     reentry_max_dq_rad = float(np.max(dq_max_frame[reentry_step])) if np.any(reentry_step) else float("nan")
+
+    # ---------------- Dimension E: Backhand Occlusion Pinch & Straight-Index Leakage (R3) ----------------
+    bk_pinch_med_mm: Dict[str, float] = {
+        "index": float("nan"),
+        "middle": float("nan"),
+        "ring": float("nan"),
+        "pinky": float("nan"),
+    }
+    bk_straight_index_leak_pct = float("nan")
+    bk_valid = valid & np.isfinite(c_view) & (c_view < -0.25)
+    bk_frame_count = int(np.sum(bk_valid))
+    if bk_frame_count >= 20:
+        if not is_r5_clip:
+            stage_tokens = {
+                "index": ("index_pinch",),
+                "middle": ("mid_pinch", "middle_pinch"),
+                "ring": ("ring_pinch",),
+                "pinky": ("pinky_pinch",),
+            }
+            for fi, fname in enumerate(("index", "middle", "ring", "pinky")):
+                smask = np.zeros((n,), dtype=bool)
+                for si, sname in enumerate(stage_names):
+                    sl = sname.lower()
+                    if any(tok in sl for tok in stage_tokens[fname]):
+                        smask |= (stage_ids == si)
+                if np.sum(bk_valid & smask) >= 10:
+                    # Stage-labeled backhand pinch: tolerate Quest 3 backhand +25 mm inflation
+                    pmask = bk_valid & smask & (h_pinch_mm[:, fi] < 55.0)
+                    if np.sum(pmask) < 10:
+                        pmask = bk_valid & smask
+                else:
+                    is_closest_bk = np.argmin(h_pinch_mm, axis=1) == fi
+                    pmask = bk_valid & (h_pinch_mm[:, fi] < 45.0) & is_closest_bk
+                if np.sum(pmask) >= 5:
+                    bk_pinch_med_mm[fname] = float(np.median(r_pinch_mm[pmask, fi]))
+
+        # Straight-index false-pinch leakage under backhand view (human index clearly open > 65 mm, robot index < 25 mm)
+        straight_idx_mask = bk_valid & (h_pinch_mm[:, 0] > 65.0)
+        if np.sum(straight_idx_mask) >= 15:
+            bk_straight_index_leak_pct = float(np.mean(r_pinch_mm[straight_idx_mask, 0] < 25.0) * 100.0)
+
+    # ---------------- Dimension F: Backhand Stationary Rear-Finger Anti-Chatter (R5) ----------------
+    r5_index_rom_deg = float("nan")
+    r5_index_max_deg = float("nan")
+    r5_mid_p95_5_deg = float("nan")
+    r5_mid_max_deg = float("nan")
+    r5_ring_p95_5_deg = float("nan")
+    r5_ring_max_deg = float("nan")
+    r5_ring_gt20_pct = float("nan")
+    r5_pinky_p95_5_deg = float("nan")
+    r5_pinky_max_deg = float("nan")
+    r5_pinky_gt10_pct = float("nan")
+    r5_pinky_dps = float("nan")
+    if is_r5_clip:
+        r5_mask = bk_valid if bk_frame_count >= 20 else valid
+        if np.sum(r5_mask) >= 20:
+            idx_deg = np.rad2deg(q_eval[r5_mask, 4])
+            mid_deg = np.rad2deg(q_eval[r5_mask, 6])
+            ring_deg = np.rad2deg(q_eval[r5_mask, 8])
+            pinky_deg = np.rad2deg(q_eval[r5_mask, 10])
+            r5_index_rom_deg = float(np.percentile(idx_deg, 95) - np.percentile(idx_deg, 5))
+            r5_index_max_deg = float(np.max(idx_deg))
+            r5_mid_p95_5_deg = float(np.percentile(mid_deg, 95) - np.percentile(mid_deg, 5))
+            r5_mid_max_deg = float(np.max(mid_deg))
+            r5_ring_p95_5_deg = float(np.percentile(ring_deg, 95) - np.percentile(ring_deg, 5))
+            r5_ring_max_deg = float(np.max(ring_deg))
+            r5_ring_gt20_pct = float(np.mean(ring_deg > 20.0) * 100.0)
+            r5_pinky_p95_5_deg = float(np.percentile(pinky_deg, 95) - np.percentile(pinky_deg, 5))
+            r5_pinky_max_deg = float(np.max(pinky_deg))
+            r5_pinky_gt10_pct = float(np.mean(pinky_deg > 10.0) * 100.0)
+            dt_r5 = np.clip(dt_ms[r5_mask][1:], 4.0, 100.0) * 1e-3
+            r5_pinky_dps = float(np.mean(np.abs(np.diff(pinky_deg)) / dt_r5))
 
     # Static jitter (on G5_static_jitter stage OR stationary human frames where ||Δkpts|| < 0.8 mm)
     static_mask = np.zeros((n,), dtype=bool)
@@ -811,6 +933,25 @@ def evaluate_replay_npz(npz_path: str | Path, fk: Optional[XHandURDFFK] = None) 
         "infer_p99_ms": infer_p99_ms,
         "human_to_xhand_lag_ms": human_to_xhand_lag_ms,
         "cmd_to_state_lag_ms": cmd_to_state_lag_ms,
+        # Dim E: Backhand occlusion pinch & leakage (R3)
+        "bk_frame_count": bk_frame_count,
+        "bk_pinch_index_med_mm": bk_pinch_med_mm["index"],
+        "bk_pinch_middle_med_mm": bk_pinch_med_mm["middle"],
+        "bk_pinch_ring_med_mm": bk_pinch_med_mm["ring"],
+        "bk_pinch_pinky_med_mm": bk_pinch_med_mm["pinky"],
+        "bk_straight_index_leak_pct": bk_straight_index_leak_pct,
+        # Dim F: Backhand stationary rear-finger anti-chatter (R5)
+        "r5_index_rom_deg": r5_index_rom_deg,
+        "r5_index_max_deg": r5_index_max_deg,
+        "r5_mid_p95_5_deg": r5_mid_p95_5_deg,
+        "r5_mid_max_deg": r5_mid_max_deg,
+        "r5_ring_p95_5_deg": r5_ring_p95_5_deg,
+        "r5_ring_max_deg": r5_ring_max_deg,
+        "r5_ring_gt20_pct": r5_ring_gt20_pct,
+        "r5_pinky_p95_5_deg": r5_pinky_p95_5_deg,
+        "r5_pinky_max_deg": r5_pinky_max_deg,
+        "r5_pinky_gt10_pct": r5_pinky_gt10_pct,
+        "r5_pinky_dps": r5_pinky_dps,
     }
 
 
@@ -868,6 +1009,24 @@ def aggregate_replay_by_method(records: List[Dict[str, Any]]) -> List[Dict[str, 
                 "effort_p95_ma": _agg_mean([r["effort_p95_ma"] for r in rows]),
                 "effort_peak_ma": _agg_max([r["effort_peak_ma"] for r in rows]),
                 "overload_360ma_pct": _agg_mean([r["overload_360ma_pct"] for r in rows]),
+                # Dim E: Backhand occlusion pinch & straight-index leakage (R3)
+                "bk_pinch_index_med_mm": _agg_mean([r.get("bk_pinch_index_med_mm", float("nan")) for r in rows]),
+                "bk_pinch_middle_med_mm": _agg_mean([r.get("bk_pinch_middle_med_mm", float("nan")) for r in rows]),
+                "bk_pinch_ring_med_mm": _agg_mean([r.get("bk_pinch_ring_med_mm", float("nan")) for r in rows]),
+                "bk_pinch_pinky_med_mm": _agg_mean([r.get("bk_pinch_pinky_med_mm", float("nan")) for r in rows]),
+                "bk_straight_index_leak_pct": _agg_mean([r.get("bk_straight_index_leak_pct", float("nan")) for r in rows]),
+                # Dim F: Backhand stationary rear-finger stability (R5)
+                "r5_index_rom_deg": _agg_mean([r.get("r5_index_rom_deg", float("nan")) for r in rows]),
+                "r5_index_max_deg": _agg_max([r.get("r5_index_max_deg", float("nan")) for r in rows]),
+                "r5_mid_p95_5_deg": _agg_mean([r.get("r5_mid_p95_5_deg", float("nan")) for r in rows]),
+                "r5_mid_max_deg": _agg_max([r.get("r5_mid_max_deg", float("nan")) for r in rows]),
+                "r5_ring_p95_5_deg": _agg_mean([r.get("r5_ring_p95_5_deg", float("nan")) for r in rows]),
+                "r5_ring_max_deg": _agg_max([r.get("r5_ring_max_deg", float("nan")) for r in rows]),
+                "r5_ring_gt20_pct": _agg_mean([r.get("r5_ring_gt20_pct", float("nan")) for r in rows]),
+                "r5_pinky_p95_5_deg": _agg_mean([r.get("r5_pinky_p95_5_deg", float("nan")) for r in rows]),
+                "r5_pinky_max_deg": _agg_max([r.get("r5_pinky_max_deg", float("nan")) for r in rows]),
+                "r5_pinky_gt10_pct": _agg_mean([r.get("r5_pinky_gt10_pct", float("nan")) for r in rows]),
+                "r5_pinky_dps": _agg_mean([r.get("r5_pinky_dps", float("nan")) for r in rows]),
             }
         )
     return summary
@@ -994,6 +1153,40 @@ def render_table_3_3_markdown(summary: List[Dict[str, Any]], per_clip: List[Dict
             f"{_fmt(r['jerk_rms_rad_s3'], 1)} | {eff_str} | {_fmt(r['overload_360ma_pct'], 2)} |"
         )
 
+    has_bk_or_r5 = any(
+        math.isfinite(r.get("bk_pinch_index_med_mm", float("nan")))
+        or math.isfinite(r.get("bk_pinch_middle_med_mm", float("nan")))
+        or math.isfinite(r.get("bk_straight_index_leak_pct", float("nan")))
+        or math.isfinite(r.get("r5_pinky_max_deg", float("nan")))
+        for r in summary
+    )
+    if has_bk_or_r5:
+        lines.append("")
+        lines.append("## 1b. 背手自遮挡与后排小指抗寄生抖动专项对比表（R3 & R5，可直接用于表 3.3b / 消融分析）")
+        lines.append("")
+        lines.append(
+            "| 方法 | 背手捏合 I/M/R/P (mm) ↓ | 直食指误捏 (%) ↓ | R5 主动食指 ROM/Max (°) ↑ | "
+            "R5 静止无名指 p95-p5/Max (°) ↓ | R5 无名指>20° (%) ↓ | R5 静止小指 p95-p5/Max (°) ↓ | "
+            "R5 小指>10° (%) ↓ | R5 小指抖动 (°/s) ↓ |"
+        )
+        lines.append("|" + "---|" * 9)
+        for r in summary:
+            bk_p = (
+                f"{_fmt(r.get('bk_pinch_index_med_mm', float('nan')), 1)} / "
+                f"{_fmt(r.get('bk_pinch_middle_med_mm', float('nan')), 1)} / "
+                f"{_fmt(r.get('bk_pinch_ring_med_mm', float('nan')), 1)} / "
+                f"{_fmt(r.get('bk_pinch_pinky_med_mm', float('nan')), 1)}"
+            )
+            idx_s = f"{_fmt(r.get('r5_index_rom_deg', float('nan')), 1)} / {_fmt(r.get('r5_index_max_deg', float('nan')), 1)}"
+            ring_s = f"{_fmt(r.get('r5_ring_p95_5_deg', float('nan')), 1)} / {_fmt(r.get('r5_ring_max_deg', float('nan')), 1)}"
+            pinky_s = f"{_fmt(r.get('r5_pinky_p95_5_deg', float('nan')), 1)} / {_fmt(r.get('r5_pinky_max_deg', float('nan')), 1)}"
+            lines.append(
+                f"| **{r['method_display']}** | {bk_p} | {_fmt(r.get('bk_straight_index_leak_pct', float('nan')), 2)} | "
+                f"{idx_s} | {ring_s} | {_fmt(r.get('r5_ring_gt20_pct', float('nan')), 2)} | "
+                f"{pinky_s} | {_fmt(r.get('r5_pinky_gt10_pct', float('nan')), 2)} | "
+                f"{_fmt(r.get('r5_pinky_dps', float('nan')), 1)} |"
+            )
+
     lines.append("")
     lines.append("## 2. 分轨迹明细（Per-Clip Breakdown）")
     lines.append("")
@@ -1031,6 +1224,8 @@ def render_table_3_3_latex(summary: List[Dict[str, Any]]) -> str:
         r"Method & Infer (ms) $\downarrow$ & Lag $\tau$ (ms) $\downarrow$ & DFDI ($^\circ$) $\downarrow$ & Pinch I/M/R/P (mm) $\downarrow$ & Thumb R2 ($^\circ$) $\uparrow$ & Index Abd ($^\circ$) $\uparrow$ & Whip (/1k) $\downarrow$ & Track RMSE ($^\circ$) $\downarrow$ & Jerk (rad/s$^3$) $\downarrow$ & Current mean/peak (mA) $\downarrow$ \\",
         r"\midrule",
     ]
+    has_v4 = any(r["method"] in ("causal_v4", "causal_geort") for r in summary)
+    has_v37 = any(r["method"] == "causal_v37" for r in summary)
     for r in summary:
         pinch_s = (
             f"{_fmt(r['pinch_index_med_mm'], 1, '--')}/{_fmt(r['pinch_middle_med_mm'], 1, '--')}/"
@@ -1038,13 +1233,68 @@ def render_table_3_3_latex(summary: List[Dict[str, Any]]) -> str:
         )
         eff_s = f"{_fmt(r['effort_mean_ma'], 1, '--')}/{_fmt(r['effort_peak_ma'], 0, '--')}"
         name_tex = r["method_display"].replace("_", r"\_")
-        if r["method"] == "causal_v3":
+        if (
+            (has_v4 and r["method"] in ("causal_v4", "causal_geort"))
+            or (not has_v4 and has_v37 and r["method"] == "causal_v37")
+            or (not has_v4 and not has_v37 and r["method"] == "causal_v3")
+        ):
             name_tex = r"\textbf{" + name_tex + "}"
         lines.append(
             f"{name_tex} & {_fmt(r['infer_mean_ms'], 2, '--')} & {_fmt(r['human_to_xhand_lag_ms'], 1, '--')} & "
             f"{_fmt(r['dfdi_p95_deg'], 1, '--')} & {pinch_s} & {_fmt(r['thumb_rota2_p95_deg'], 1, '--')} & "
             f"{_fmt(r['index_abd_range_deg'], 1, '--')} & {_fmt(r['whip_per_1k'], 1, '--')} & "
             f"{_fmt(r['track_rmse_deg'], 2, '--')} & {_fmt(r['jerk_rms_rad_s3'], 1, '--')} & {eff_s} \\\\"
+        )
+    lines.extend(
+        [
+            r"\bottomrule",
+            r"\end{tabular}%",
+            r"}",
+            r"\end{table*}",
+            "",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def render_table_3_3b_backhand_latex(summary: List[Dict[str, Any]]) -> str:
+    """Booktabs LaTeX table for R3 Backhand Occlusion Pinch & R5 Stationary Rear-Finger Stability."""
+    lines = [
+        "% Auto-generated Booktabs LaTeX Table 3.3b (Backhand Occlusion & Rear-Finger Anti-Chatter)",
+        r"\begin{table*}[t]",
+        r"\centering",
+        r"\caption{Backhand self-occlusion pinch closure (R3, $c_{\mathrm{view}}<-0.25$) and stationary rear-finger anti-chatter stability during dynamic thumb-index motion (R5).}",
+        r"\label{tab:ch3_backhand_ablation}",
+        r"\resizebox{\textwidth}{!}{%",
+        r"\begin{tabular}{lcccccccc}",
+        r"\toprule",
+        r"Method & Backhand Pinch I/M/R/P (mm) $\downarrow$ & Straight-Idx Leak (\%) $\downarrow$ & R5 Idx ROM/Max ($^\circ$) $\uparrow$ & R5 Ring p95--5/Max ($^\circ$) $\downarrow$ & R5 Ring $>20^\circ$ (\%) $\downarrow$ & R5 Pinky p95--5/Max ($^\circ$) $\downarrow$ & R5 Pinky $>10^\circ$ (\%) $\downarrow$ & R5 Pinky Vel ($^\circ$/s) $\downarrow$ \\",
+        r"\midrule",
+    ]
+    has_v4 = any(r["method"] in ("causal_v4", "causal_geort") for r in summary)
+    has_v37 = any(r["method"] == "causal_v37" for r in summary)
+    for r in summary:
+        bk_p = (
+            f"{_fmt(r.get('bk_pinch_index_med_mm', float('nan')), 1, '--')}/"
+            f"{_fmt(r.get('bk_pinch_middle_med_mm', float('nan')), 1, '--')}/"
+            f"{_fmt(r.get('bk_pinch_ring_med_mm', float('nan')), 1, '--')}/"
+            f"{_fmt(r.get('bk_pinch_pinky_med_mm', float('nan')), 1, '--')}"
+        )
+        idx_s = f"{_fmt(r.get('r5_index_rom_deg', float('nan')), 1, '--')}/{_fmt(r.get('r5_index_max_deg', float('nan')), 1, '--')}"
+        ring_s = f"{_fmt(r.get('r5_ring_p95_5_deg', float('nan')), 1, '--')}/{_fmt(r.get('r5_ring_max_deg', float('nan')), 1, '--')}"
+        pinky_s = f"{_fmt(r.get('r5_pinky_p95_5_deg', float('nan')), 1, '--')}/{_fmt(r.get('r5_pinky_max_deg', float('nan')), 1, '--')}"
+        nm = r["method_display"].replace("_", r"\_")
+        if (
+            (has_v4 and r["method"] in ("causal_v4", "causal_geort"))
+            or (not has_v4 and has_v37 and r["method"] == "causal_v37")
+            or (not has_v4 and not has_v37 and r["method"] == "causal_v3")
+        ):
+            nm = r"\textbf{" + nm + "}"
+        lines.append(
+            f"{nm} & {bk_p} & {_fmt(r.get('bk_straight_index_leak_pct', float('nan')), 2, '--')} & "
+            f"{idx_s} & {ring_s} & {_fmt(r.get('r5_ring_gt20_pct', float('nan')), 2, '--')} & "
+            f"{pinky_s} & {_fmt(r.get('r5_pinky_gt10_pct', float('nan')), 2, '--')} & "
+            f"{_fmt(r.get('r5_pinky_dps', float('nan')), 1, '--')} \\\\"
         )
     lines.extend(
         [
@@ -1103,6 +1353,8 @@ def render_table_3_4_latex(cl: Dict[str, Any]) -> str:
         + r" & Overall (\%) $\uparrow$ & Drop (\%) $\downarrow$ & Med. Time (s) $\downarrow$ & Regrasps $\downarrow$ \\",
         r"\midrule",
     ]
+    has_v4_cl = any(row["method"] in ("causal_v4", "causal_geort") for row in cl["by_method"])
+    has_v37_cl = any(row["method"] == "causal_v37" for row in cl["by_method"])
     for row in cl["by_method"]:
         cells = []
         for t in tasks:
@@ -1112,7 +1364,11 @@ def render_table_3_4_latex(cl: Dict[str, Any]) -> str:
             else:
                 cells.append("--")
         nm = row["method_display"].replace("_", r"\_")
-        if row["method"] == "causal_v3":
+        if (
+            (has_v4_cl and row["method"] in ("causal_v4", "causal_geort"))
+            or (not has_v4_cl and has_v37_cl and row["method"] == "causal_v37")
+            or (not has_v4_cl and not has_v37_cl and row["method"] == "causal_v3")
+        ):
             nm = r"\textbf{" + nm + "}"
         lines.append(
             f"{nm} & "
@@ -1211,6 +1467,7 @@ def generate_figures(
             ax0_r.spines["top"].set_visible(False)
         ax0.legend(loc="upper right", fontsize=8)
 
+        is_r5_plot = ("r5" in cname.lower()) or ("pinky_dynamic" in cname.lower())
         any_effort = False
         for m in ordered:
             d = np.load(str(mpaths[m]), allow_pickle=True)
@@ -1224,13 +1481,18 @@ def generate_figures(
 
             col = METHOD_COLORS.get(m, "#374151")
             lbl = METHOD_DISPLAY_NAMES.get(m, m)
+            lw = 1.65 if m in ("causal_v4", "causal_geort") else (1.35 if m == "causal_v37" else 1.15)
 
-            # Panel 2: Thumb Rota2 (deep inward fold) in deg
-            axes[1].plot(t_m, np.rad2deg(q_use[:, 2]), color=col, lw=1.25, label=lbl)
-
-            # Panel 3: Min 4-finger robot FK pinch distance (mm)
-            rp = np.min(fk.pinch_distances_mm(q_use), axis=1)
-            axes[2].plot(t_m, rp, color=col, lw=1.2, label=lbl)
+            if is_r5_plot:
+                # Panel 2: Stationary Ring MCP (deg); Panel 3: Stationary Pinky MCP (deg)
+                axes[1].plot(t_m, np.rad2deg(q_use[:, 8]), color=col, lw=lw, label=lbl)
+                axes[2].plot(t_m, np.rad2deg(q_use[:, 10]), color=col, lw=lw, label=lbl)
+            else:
+                # Panel 2: Thumb Rota2 (deep inward fold) in deg
+                axes[1].plot(t_m, np.rad2deg(q_use[:, 2]), color=col, lw=lw, label=lbl)
+                # Panel 3: Min 4-finger robot FK pinch distance (mm)
+                rp = np.min(fk.pinch_distances_mm(q_use), axis=1)
+                axes[2].plot(t_m, rp, color=col, lw=lw, label=lbl)
 
             # Panel 4: Max motor current (mA) OR max per-frame |Δq| if dry-run
             eff = np.asarray(d["effort_ma"], dtype=np.float64) if "effort_ma" in d.files else np.full_like(q_cmd, np.nan)
@@ -1242,10 +1504,16 @@ def generate_figures(
                 dq = np.max(np.abs(np.diff(q_use, axis=0, prepend=q_use[0:1])), axis=1)
                 axes[3].plot(t_m, dq, color=col, lw=1.1, label=lbl)
 
-        axes[1].set_ylabel("Thumb Rota2 (deg)")
-        axes[1].legend(loc="upper right", ncol=min(len(ordered), 4), fontsize=8)
-        axes[2].set_ylabel("XHand Min Pinch (mm)")
-        axes[2].axhline(20.0, color="#6B7280", ls=":", lw=0.8)
+        if is_r5_plot:
+            axes[1].set_ylabel("Stationary Ring MCP (deg)")
+            axes[1].axhline(20.0, color="#DC2626", ls=":", lw=0.9, label="Chatter threshold (20°)")
+            axes[2].set_ylabel("Stationary Pinky MCP (deg)")
+            axes[2].axhline(10.0, color="#DC2626", ls=":", lw=0.9, label="Chatter threshold (10°)")
+        else:
+            axes[1].set_ylabel("Thumb Rota2 (deg)")
+            axes[2].set_ylabel("XHand Min Pinch (mm)")
+            axes[2].axhline(20.0, color="#6B7280", ls=":", lw=0.8)
+        axes[1].legend(loc="upper right", ncol=min(len(ordered), 4), fontsize=7.5)
         if any_effort:
             axes[3].set_ylabel("Peak Motor Current (mA)")
             axes[3].axhline(360.0, color="#DC2626", ls="--", lw=0.9, label="90% cap (360 mA)")
@@ -1358,6 +1626,71 @@ def generate_figures(
             fig.savefig(str(out_p), dpi=300)
             saved.append(str(out_p))
         plt.close(fig)
+
+        # ---- Figure 3.3d: V3.7 Backhand Occlusion Pinch & Stationary Rear-Finger Anti-Chatter ----
+        has_bk_fig = any(
+            math.isfinite(r.get("bk_pinch_index_med_mm", float("nan")))
+            or math.isfinite(r.get("r5_pinky_max_deg", float("nan")))
+            for r in summary
+        )
+        if has_bk_fig:
+            fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(13.2, 4.2))
+            # Panel 1: Backhand 4-finger pinch closure (R3, c_view < -0.25)
+            w = 0.18
+            bk_fingers = [
+                ("Index", "bk_pinch_index_med_mm"),
+                ("Middle", "bk_pinch_middle_med_mm"),
+                ("Ring", "bk_pinch_ring_med_mm"),
+                ("Pinky", "bk_pinch_pinky_med_mm"),
+            ]
+            fcols = ["#1D4ED8", "#059669", "#D97706", "#DC2626"]
+            for fi, (fn, bk_k) in enumerate(bk_fingers):
+                vals = [r.get(bk_k, float("nan")) if math.isfinite(r.get(bk_k, float("nan"))) else 0.0 for r in summary]
+                ax1.bar(x + (fi - 1.5) * w, vals, width=w, label=fn, color=fcols[fi], alpha=0.88)
+            ax1.axhline(22.0, color="#6B7280", ls="--", lw=0.9, label="Closure target (22 mm)")
+            ax1.set_xticks(x)
+            ax1.set_xticklabels(labels, rotation=24, ha="right", fontsize=7.5)
+            ax1.set_ylabel("Backhand Median Pinch (mm) ↓")
+            ax1.set_title("R3 Backhand 4-Finger Pinch (c_view < -0.25)")
+            ax1.legend(fontsize=7.2, ncol=2)
+
+            # Panel 2: Straight-Index False-Pinch Leakage (R3)
+            leak_v = [
+                r.get("bk_straight_index_leak_pct", float("nan"))
+                if math.isfinite(r.get("bk_straight_index_leak_pct", float("nan")))
+                else 0.0
+                for r in summary
+            ]
+            bars_lk = ax2.bar(x, leak_v, color=colors, width=0.55, alpha=0.9)
+            for b, v in zip(bars_lk, leak_v):
+                ax2.text(b.get_x() + b.get_width() / 2.0, v + max(leak_v + [1.0]) * 0.02, f"{v:.1f}%", ha="center", va="bottom", fontsize=7.5)
+            ax2.set_xticks(x)
+            ax2.set_xticklabels(labels, rotation=24, ha="right", fontsize=7.5)
+            ax2.set_ylabel("False-Pinch Leakage (%) ↓")
+            ax2.set_title("R3 Straight-Index False Pinch (Backhand)")
+
+            # Panel 3: R5 Stationary Ring/Pinky Peak Chatter vs Active Index Max
+            r5_ring_m = [r.get("r5_ring_max_deg", float("nan")) if math.isfinite(r.get("r5_ring_max_deg", float("nan"))) else 0.0 for r in summary]
+            r5_pinky_m = [r.get("r5_pinky_max_deg", float("nan")) if math.isfinite(r.get("r5_pinky_max_deg", float("nan"))) else 0.0 for r in summary]
+            r5_pinky_s = [r.get("r5_pinky_p95_5_deg", float("nan")) if math.isfinite(r.get("r5_pinky_p95_5_deg", float("nan"))) else 0.0 for r in summary]
+            w3 = 0.25
+            ax3.bar(x - w3, r5_ring_m, width=w3, color="#F59E0B", alpha=0.9, label="Ring Max (°) ↓")
+            ax3.bar(x, r5_pinky_m, width=w3, color="#DC2626", alpha=0.9, label="Pinky Max (°) ↓")
+            ax3.bar(x + w3, r5_pinky_s, width=w3, color="#7C3AED", alpha=0.88, label="Pinky p95-p5 (°) ↓")
+            ax3.axhline(20.0, color="#B45309", ls=":", lw=0.8, label="Ring 20° ref")
+            ax3.axhline(10.0, color="#991B1B", ls="--", lw=0.8, label="Pinky 10° ref")
+            ax3.set_xticks(x)
+            ax3.set_xticklabels(labels, rotation=24, ha="right", fontsize=7.5)
+            ax3.set_ylabel("Stationary MCP Excursion (deg) ↓")
+            ax3.set_title("R5 Stationary Ring/Pinky Anti-Chatter")
+            ax3.legend(fontsize=7.2, ncol=2)
+
+            fig.tight_layout()
+            for ext in ("png", "pdf"):
+                out_p = out_dir / f"fig_3_3d_backhand_v37_ablation.{ext}"
+                fig.savefig(str(out_p), dpi=300)
+                saved.append(str(out_p))
+            plt.close(fig)
 
     # ---- Figure 3.4: Closed-Loop T1-T6 Success Rates ----
     if closed_loop.get("by_method"):

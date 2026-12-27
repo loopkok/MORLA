@@ -6,10 +6,10 @@ open-loop real-hardware replay) and Table 3.4 (closed-loop T1-T6 real-object
 manipulation) metrics on the MORLA XHand workstation.
 
 Subcommands:
-  prepare-segments : Slice standardized ~45s R1/R2/R4 clips from existing Quest 3 recordings
+  prepare-segments : Slice standardized R1-R5 clips (incl. R3 backhand pinch & R5 pinky dynamic)
   replay           : Run paired open-loop replay (real hardware, MuJoCo sim, or --dry-run)
   record-live      : Read-only closed-loop T1-T6 trial logger alongside live MORLA Web 8080
-  analyze          : Generate Table 3.3 / Table 3.4 (Markdown + LaTeX), JSON & 300-DPI figures
+  analyze          : Generate Table 3.3 / 3.3b / 3.4 (Markdown + LaTeX), JSON & 300-DPI figures
   status           : Show clips, checkpoints, completed replay matrix & T1-T6 trial counts
 """
 from __future__ import annotations
@@ -50,6 +50,7 @@ from xhand_ch3_metrics import (  # noqa: E402
     generate_figures,
     render_table_3_3_latex,
     render_table_3_3_markdown,
+    render_table_3_3b_backhand_latex,
     render_table_3_4_latex,
     render_table_3_4_markdown,
 )
@@ -73,7 +74,48 @@ TASK_DESCRIPTIONS = {
     "T6": "连续复合灵巧操作 (捏起->递转->换指->松放)",
 }
 
-ALL_BATCH_METHODS = ("dexpilot", "geort", "causal_v1", "causal_v2", "causal_v3")
+ALL_CORE_METHODS = ("dexpilot", "geort", "causal_v1", "causal_v3", "causal_v37", "causal_v4")
+ALL_ABLATION_METHODS = (
+    "causal_v3",
+    "causal_v35",
+    "causal_v36",
+    "causal_v37",
+    "causal_v4_nosafety",
+    "causal_v4_nosightline",
+    "causal_v4_noremap",
+    "causal_v4",
+)
+ALL_FULL_METHODS = (
+    "dexpilot",
+    "geort",
+    "causal_v1",
+    "causal_v2",
+    "causal_v3",
+    "causal_v35",
+    "causal_v36",
+    "causal_v37",
+    "causal_v4_nosafety",
+    "causal_v4_nosightline",
+    "causal_v4_noremap",
+    "causal_v4",
+)
+ALL_BATCH_METHODS = ALL_CORE_METHODS
+
+# Map historical method names to their staged checkpoint filenames in ckpt_dir
+_HISTORICAL_CKPT_PREFIX = {
+    "causal_v1": "v1",
+    "causal_v2": "v2",
+    "causal_v3": "v3",
+    "causal_v3_noremap": "v3",
+    "causal_v35": "v35",
+    "causal_v36": "v36",
+    "causal_v37": "v37",
+    "causal_v37_nosafety": "v37",
+    "causal_v37_nosightline": "v37",
+    "causal_v37_noremap": "v37",
+    "causal_v4_ablation_a": "v4_ablation_a",
+    "causal_v4_ablation_b": "v4_ablation_b",
+}
 
 
 # ---------------------------------------------------------------------------
@@ -187,6 +229,40 @@ def _extract_subwindow(
     return idx[start : start + max_frames]
 
 
+def _extract_backhand_subwindow(
+    data: Any,
+    stage_idx: int,
+    max_frames: int,
+    trim_edge: int = 30,
+) -> np.ndarray:
+    """Select a contiguous window inside stage_idx that captures palm->backhand entry + peak backhand coverage."""
+    sids = np.asarray(data["stage_ids"], dtype=np.int32)
+    idx = np.where(sids == stage_idx)[0]
+    if idx.size == 0:
+        return np.array([], dtype=np.int64)
+    if idx.size > 2 * trim_edge + 200:
+        idx = idx[trim_edge:-trim_edge]
+    if idx.size <= max_frames:
+        return idx
+    if "palm_view_cos" not in data.files:
+        start = (idx.size - max_frames) // 2
+        return idx[start : start + max_frames]
+    cv = np.asarray(data["palm_view_cos"][idx], dtype=np.float64)
+    best_s = 0
+    best_score = -1.0
+    stride = 40
+    for s in range(0, idx.size - max_frames + 1, stride):
+        sub_cv = cv[s : s + max_frames]
+        bk = int(np.sum(sub_cv < -0.25))
+        pm = int(np.sum(sub_cv > 0.25))
+        # Favor rich backhand coverage while preserving a short palm lead-in (~180 frames) for flip transition
+        score = float(bk) + 0.35 * float(min(pm, 180))
+        if score > best_score:
+            best_score = score
+            best_s = s
+    return idx[best_s : best_s + max_frames]
+
+
 def _save_clip_from_slices(
     src_data: Any,
     slices: List[Tuple[str, np.ndarray]],
@@ -263,11 +339,13 @@ def _save_clip_from_slices(
     br_all = np.concatenate(bridge_list, axis=0)
 
     dur_s = float(np.sum(np.clip(dt_all, 4.0, 100.0)) * 1e-3)
+    bk_frames = int(np.sum((~br_all) & np.isfinite(cv_all) & (cv_all < -0.25)))
     meta = {
         "clip_name": clip_name,
         "side": str(src_data["side"].item()) if "side" in src_data.files else "right",
         "n_frames": int(raw_all.shape[0]),
         "n_valid_frames": int(np.sum(~br_all)),
+        "backhand_frames": bk_frames,
         "duration_s": round(dur_s, 2),
         "stage_names": stage_names,
         "has_head_pose": bool(has_hp and np.isfinite(hp_all).any()),
@@ -296,7 +374,9 @@ def cmd_prepare_segments(args: argparse.Namespace) -> int:
     eval_root = Path(args.eval_root).expanduser()
     clips_dir = eval_root / "clips"
     clean_path = Path(args.clean_npz).expanduser()
+    paired_path = Path(args.paired_npz).expanduser()
     stress_path = Path(args.stress_npz).expanduser()
+    dynamic_path = Path(args.dynamic_npz).expanduser()
 
     created: List[Dict[str, Any]] = []
     if clean_path.exists():
@@ -342,6 +422,28 @@ def cmd_prepare_segments(args: argparse.Namespace) -> int:
     else:
         print(f"[WARN] Clean recording not found: {clean_path}")
 
+    if paired_path.exists():
+        d_paired = np.load(str(paired_path), allow_pickle=True)
+        snames = [str(s) for s in d_paired["stage_names"]]
+        idx_map = {nm: i for i, nm in enumerate(snames)}
+        # R3_backhand_pinch (~46s): palm->backhand open hand + all 4 backhand pinches with full head/wrist pose
+        r3_slices = [
+            ("F01_open_hand", _extract_backhand_subwindow(d_paired, idx_map.get("F01_open_hand", 1), 450, trim_edge=10)),
+            ("F05_index_pinch", _extract_backhand_subwindow(d_paired, idx_map.get("F05_index_pinch", 5), 850, trim_edge=30)),
+            ("F06_mid_pinch", _extract_backhand_subwindow(d_paired, idx_map.get("F06_mid_pinch", 6), 850, trim_edge=30)),
+            ("F07_ring_pinch", _extract_backhand_subwindow(d_paired, idx_map.get("F07_ring_pinch", 7), 850, trim_edge=30)),
+            ("F08_pinky_pinch", _extract_backhand_subwindow(d_paired, idx_map.get("F08_pinky_pinch", 8), 850, trim_edge=20)),
+        ]
+        m3 = _save_clip_from_slices(
+            d_paired,
+            r3_slices,
+            clips_dir / "R3_backhand_pinch.npz",
+            "R3_backhand_pinch",
+        )
+        created.append(m3)
+    else:
+        print(f"[WARN] Paired flip recording not found (skipping R3): {paired_path}")
+
     if stress_path.exists():
         d_stress = np.load(str(stress_path), allow_pickle=True)
         snames = [str(s) for s in d_stress["stage_names"]]
@@ -362,11 +464,32 @@ def cmd_prepare_segments(args: argparse.Namespace) -> int:
     else:
         print(f"[WARN] Stress recording not found: {stress_path}")
 
+    if dynamic_path.exists():
+        d_dyn = np.load(str(dynamic_path), allow_pickle=True)
+        n_dyn = int(d_dyn["raw_unity_landmarks"].shape[0])
+        markers = [int(x) for x in d_dyn["event_markers"]] if "event_markers" in d_dyn.files else []
+        if markers and (n_dyn - markers[0]) >= 500:
+            r5_idx = np.arange(markers[0], n_dyn, dtype=np.int64)
+        else:
+            # Fallback: use the tail backhand segment (~25s)
+            r5_idx = np.arange(max(0, n_dyn - 2100), n_dyn, dtype=np.int64)
+        m5 = _save_clip_from_slices(
+            d_dyn,
+            [("G5_backhand_pinky_static", r5_idx)],
+            clips_dir / "R5_backhand_pinky_dynamic.npz",
+            "R5_backhand_pinky_dynamic",
+            bridge_frames=0,
+        )
+        created.append(m5)
+    else:
+        print(f"[WARN] Backhand dynamic recording not found (skipping R5): {dynamic_path}")
+
     print(f"[prepare-segments] Generated {len(created)} standardized clips in {clips_dir}:")
     for m in created:
         print(
             f"  - {m['clip_name']}.npz: {m['n_frames']} frames "
-            f"(valid={m['n_valid_frames']}, dur={m['duration_s']}s, stages={m['stage_names']})"
+            f"(valid={m['n_valid_frames']}, backhand={m.get('backhand_frames', 0)}, "
+            f"dur={m['duration_s']}s, stages={m['stage_names']})"
         )
     return 0
 
@@ -376,7 +499,7 @@ def cmd_prepare_segments(args: argparse.Namespace) -> int:
 # ---------------------------------------------------------------------------
 
 class MORLAMethodRunner:
-    """Runs DexPilot, GeoRT, or CausalGeoRT (V1/V2/V3) identically to MORLA Web 8080."""
+    """Runs DexPilot, GeoRT, or CausalGeoRT (V1/V2/V3/V3.5/V3.6/V3.7 + online ablations) identically to MORLA Web 8080."""
 
     def __init__(
         self,
@@ -384,6 +507,9 @@ class MORLAMethodRunner:
         side: str = "right",
         checkpoint: Optional[str] = None,
         ckpt_dir: Path = DEFAULT_CKPT_DIR,
+        use_safety: Optional[bool] = None,
+        use_sightline: Optional[bool] = None,
+        thumb_remap: Optional[bool] = None,
     ) -> None:
         self.method = method.strip().lower()
         self.side = side.strip().lower()
@@ -411,6 +537,9 @@ class MORLAMethodRunner:
         self.backend_kind = ""
         self.outputs_hardware_index_bend = False
         self.default_thumb_fix = False
+        self.use_safety = True
+        self.use_sightline = True
+        self.thumb_remap = True
         self.retargeter: Any = None
         self._prefix = f"{self.side}_hand_"
 
@@ -436,29 +565,55 @@ class MORLAMethodRunner:
             from xhand_retargeting.causal_geort_backend import XHandCausalGeoRTBackend
 
             ckpt_path: Optional[Path] = Path(checkpoint).expanduser() if checkpoint else None
-            thumb_remap = True
+            use_safety_eff = True
+            use_sightline_eff = True
+            thumb_remap_eff = True
+
             if ckpt_path is None:
-                if self.method == "causal_v1":
-                    ckpt_path = ckpt_dir / f"v1_{self.side}.pth"
-                elif self.method == "causal_v2":
-                    ckpt_path = ckpt_dir / f"v2_{self.side}.pth"
-                elif self.method in ("causal_v3", "causal_geort"):
-                    ckpt_path = None  # MORLA default installed V3 checkpoint
-                elif self.method == "causal_v3_noremap":
+                if self.method in _HISTORICAL_CKPT_PREFIX:
+                    prefix_tag = _HISTORICAL_CKPT_PREFIX[self.method]
+                    ckpt_path = ckpt_dir / f"{prefix_tag}_{self.side}.pth"
+                    if self.method.endswith("_nosafety"):
+                        use_safety_eff = False
+                    elif self.method.endswith("_nosightline"):
+                        use_sightline_eff = False
+                    elif self.method.endswith("_noremap"):
+                        thumb_remap_eff = False
+                elif self.method in ("causal_v4", "causal_geort"):
+                    ckpt_path = None  # MORLA default installed V4-Full checkpoint
+                elif self.method == "causal_v4_nosafety":
                     ckpt_path = None
-                    thumb_remap = False
+                    use_safety_eff = False
+                elif self.method == "causal_v4_nosightline":
+                    ckpt_path = None
+                    use_sightline_eff = False
+                elif self.method == "causal_v4_noremap":
+                    ckpt_path = None
+                    thumb_remap_eff = False
                 else:
                     raise ValueError(f"Unknown method: {self.method!r}")
+
+            if use_safety is not None:
+                use_safety_eff = bool(use_safety)
+            if use_sightline is not None:
+                use_sightline_eff = bool(use_sightline)
+            if thumb_remap is not None:
+                thumb_remap_eff = bool(thumb_remap)
+
             if ckpt_path is not None and not ckpt_path.exists():
                 raise FileNotFoundError(f"Checkpoint not found for {self.method}: {ckpt_path}")
+
+            self.use_safety = use_safety_eff
+            self.use_sightline = use_sightline_eff
+            self.thumb_remap = thumb_remap_eff
 
             self.retargeter = XHandCausalGeoRTBackend(
                 side=self.side,
                 checkpoint_path=ckpt_path,
                 device="cpu",
-                use_safety=True,
-                thumb_remap=thumb_remap,
-                use_sightline=True,
+                use_safety=self.use_safety,
+                thumb_remap=self.thumb_remap,
+                use_sightline=self.use_sightline,
                 enable_ros_pose_listener=False,
             )
             self.backend_kind = "causal_geort"
@@ -469,7 +624,8 @@ class MORLAMethodRunner:
         else:
             raise ValueError(
                 f"Unsupported method {self.method!r}. Expected one of: "
-                "dexpilot, geort, causal_v1, causal_v2, causal_v3, causal_v3_noremap"
+                "dexpilot, geort, causal_v1, causal_v2, causal_v3, causal_v35, causal_v36, "
+                "causal_v37, causal_v4, causal_v4_nosafety, causal_v4_nosightline, causal_v4_noremap"
             )
 
     def reset(self) -> None:
@@ -503,13 +659,19 @@ class MORLAMethodRunner:
             pts_for_thumb_fix = kpts_canon
             diag = {}
         else:
-            wp_in = wrist_pose if (wrist_pose is not None and np.all(np.isfinite(wrist_pose))) else None
-            hp_in = head_pose if (head_pose is not None and np.all(np.isfinite(head_pose))) else None
-            cv_in = float(c_view) if (c_view is not None and math.isfinite(float(c_view))) else None
+            if self.use_sightline:
+                wp_in = wrist_pose if (wrist_pose is not None and np.all(np.isfinite(wrist_pose))) else None
+                hp_in = head_pose if (head_pose is not None and np.all(np.isfinite(head_pose))) else None
+                cv_in = float(c_view) if (c_view is not None and math.isfinite(float(c_view))) else None
+            else:
+                # True sightline ablation: hide 3D headset/wrist pose AND palm_view_cos completely
+                wp_in = None
+                hp_in = None
+                cv_in = None
             raw_out = np.asarray(
                 self.retargeter.retarget(
                     kpts_canon,
-                    raw_unity=raw,
+                    raw_unity=raw if self.use_sightline else None,
                     wrist_pose=wp_in,
                     head_pose=hp_in,
                     c_view=cv_in,
@@ -1060,8 +1222,15 @@ def _run_single_replay(
         side=side,
         checkpoint=args.checkpoint,
         ckpt_dir=Path(args.ckpt_dir).expanduser(),
+        use_safety=False if getattr(args, "no_safety", False) else None,
+        use_sightline=False if getattr(args, "no_sightline", False) else None,
+        thumb_remap=False if getattr(args, "no_thumb_remap", False) else None,
     )
-    print(f"[replay] Backend={runner.backend_kind}, ckpt={runner.checkpoint_used}, hw_idx={runner.outputs_hardware_index_bend}")
+    print(
+        f"[replay] Backend={runner.backend_kind}, ckpt={runner.checkpoint_used}, "
+        f"hw_idx={runner.outputs_hardware_index_bend}, safety={runner.use_safety}, "
+        f"sightline={runner.use_sightline}, remap={runner.thumb_remap}"
+    )
 
     # Warm up 3 steps (JIT/cache warm-up) then reset state cleanly
     for wi in range(min(3, n)):
@@ -1083,6 +1252,7 @@ def _run_single_replay(
     u_ray_log = np.full((n, 5), np.nan, dtype=np.float64)
     u_thumb_log = np.full((n, 5), np.nan, dtype=np.float64)
     u_freeze_log = np.full((n, 5), np.nan, dtype=np.float64)
+    u_flicker_log = np.full((n, 5), np.nan, dtype=np.float64)
     vis_log = np.full((n, 5), np.nan, dtype=np.float64)
     pinch_prob_log = np.full((n, 4), np.nan, dtype=np.float64)
 
@@ -1208,6 +1378,8 @@ def _run_single_replay(
                     u_thumb_log[i] = np.asarray(diag["u_by_thumb"], dtype=np.float64)
                 if diag.get("u_finger_freeze") is not None:
                     u_freeze_log[i] = np.asarray(diag["u_finger_freeze"], dtype=np.float64)
+                if diag.get("u_flicker") is not None:
+                    u_flicker_log[i] = np.asarray(diag["u_flicker"], dtype=np.float64)
                 if diag.get("visibility") is not None:
                     vis_log[i] = np.asarray(diag["visibility"], dtype=np.float64)
                 if diag.get("pinch_prob") is not None:
@@ -1264,6 +1436,9 @@ def _run_single_replay(
         "method": label,
         "backend": runner.backend_kind,
         "checkpoint": runner.checkpoint_used,
+        "use_safety": bool(runner.use_safety),
+        "use_sightline": bool(runner.use_sightline),
+        "thumb_remap": bool(runner.thumb_remap),
         "clip_name": clip_name,
         "clip_path": str(clip_path),
         "joint_names": list(HAND_JOINT_NAMES),
@@ -1300,6 +1475,7 @@ def _run_single_replay(
         u_ray=u_ray_log[:m_exec],
         u_by_thumb=u_thumb_log[:m_exec],
         u_finger_freeze=u_freeze_log[:m_exec],
+        u_flicker=u_flicker_log[:m_exec],
         vis=vis_log[:m_exec],
         pinch_prob=pinch_prob_log[:m_exec],
         hw_mono_ns=hw_stream["hw_mono_ns"],
@@ -1324,44 +1500,92 @@ def _run_single_replay(
         f"TrackRMSE={summary['track_rmse_deg']:.2f}deg | "
         f"PeakI={summary['effort_peak_ma']:.0f}mA | Lag={summary['human_to_xhand_lag_ms']:.1f}ms"
     )
+    if math.isfinite(summary.get("bk_pinch_index_med_mm", float("nan"))) or math.isfinite(summary.get("bk_straight_index_leak_pct", float("nan"))):
+        print(
+            f"  Backhand [{label}]: Pinch I/M/R/P="
+            f"{summary['bk_pinch_index_med_mm']:.1f}/{summary['bk_pinch_middle_med_mm']:.1f}/"
+            f"{summary['bk_pinch_ring_med_mm']:.1f}/{summary['bk_pinch_pinky_med_mm']:.1f}mm | "
+            f"StraightIdxLeak={summary['bk_straight_index_leak_pct']:.2f}%"
+        )
+    if math.isfinite(summary.get("r5_pinky_max_deg", float("nan"))):
+        print(
+            f"  R5 Anti-Chatter [{label}]: ActiveIdx ROM/Max={summary['r5_index_rom_deg']:.1f}/{summary['r5_index_max_deg']:.1f}deg | "
+            f"Ring p95-5/Max={summary['r5_ring_p95_5_deg']:.1f}/{summary['r5_ring_max_deg']:.1f}deg (>20°={summary['r5_ring_gt20_pct']:.2f}%) | "
+            f"Pinky p95-5/Max={summary['r5_pinky_p95_5_deg']:.1f}/{summary['r5_pinky_max_deg']:.1f}deg (>10°={summary['r5_pinky_gt10_pct']:.2f}%, {summary['r5_pinky_dps']:.1f}°/s)"
+        )
     return out_path
 
 
+def _resolve_clip_paths(input_arg: str, eval_root: Path) -> List[Path]:
+    raw_spec = str(input_arg).strip()
+    clips_dir = eval_root / "clips"
+    if raw_spec.lower() == "all":
+        found = sorted(clips_dir.glob("*.npz"))
+        if not found:
+            raise FileNotFoundError(f"No standardized clips found in {clips_dir}; run prepare-segments first.")
+        return found
+    paths: List[Path] = []
+    for tok in [t.strip() for t in raw_spec.split(",") if t.strip()]:
+        p = Path(tok).expanduser()
+        if not p.exists():
+            cand = clips_dir / (p.name if p.name.endswith(".npz") else f"{p.name}.npz")
+            if cand.exists():
+                p = cand
+            else:
+                raise FileNotFoundError(f"Input clip not found: {tok}")
+        paths.append(p)
+    return paths
+
+
+def _resolve_methods(method_arg: str, ckpt_dir: Path, side: str) -> List[str]:
+    spec = method_arg.strip().lower()
+    is_preset = spec in ("all", "all_core", "all_ablation", "all_full")
+    if spec in ("all", "all_core"):
+        methods = list(ALL_CORE_METHODS)
+    elif spec == "all_ablation":
+        methods = list(ALL_ABLATION_METHODS)
+    elif spec == "all_full":
+        methods = list(ALL_FULL_METHODS)
+    else:
+        methods = [m.strip().lower() for m in spec.split(",") if m.strip()]
+
+    if not is_preset:
+        return methods
+
+    filtered: List[str] = []
+    for m in methods:
+        if m in _HISTORICAL_CKPT_PREFIX:
+            tag = _HISTORICAL_CKPT_PREFIX[m]
+            ckpt = ckpt_dir / f"{tag}_{side}.pth"
+            if not ckpt.exists():
+                print(f"[SKIP] {m}: staged checkpoint missing ({ckpt})")
+                continue
+        filtered.append(m)
+    return filtered
+
+
 def cmd_replay(args: argparse.Namespace) -> int:
-    clip_path = Path(args.input).expanduser()
-    if not clip_path.exists():
-        # Allow short name like R1_clean_dexterity
-        cand = Path(args.eval_root).expanduser() / "clips" / (
-            clip_path.name if clip_path.name.endswith(".npz") else f"{clip_path.name}.npz"
-        )
-        if cand.exists():
-            clip_path = cand
-        else:
-            raise FileNotFoundError(f"Input clip not found: {args.input}")
+    eval_root = Path(args.eval_root).expanduser()
+    clip_paths = _resolve_clip_paths(args.input, eval_root)
 
     if not args.dry_run:
         _apply_ros_domain(args.ros_domain_id)
 
-    methods = list(ALL_BATCH_METHODS) if args.method.strip().lower() == "all" else [args.method.strip().lower()]
-    if args.method.strip().lower() == "all":
-        # Skip causal_v1/v2 if their checkpoint is not present on disk
-        ckpt_dir = Path(args.ckpt_dir).expanduser()
-        side = args.side or "right"
-        filtered = []
-        for m in methods:
-            if m == "causal_v1" and not (ckpt_dir / f"v1_{side}.pth").exists():
-                continue
-            if m == "causal_v2" and not (ckpt_dir / f"v2_{side}.pth").exists():
-                continue
-            filtered.append(m)
-        methods = filtered
+    ckpt_dir = Path(args.ckpt_dir).expanduser()
+    side = args.side or "right"
+    methods = _resolve_methods(args.method, ckpt_dir, side)
 
-    for idx, m in enumerate(methods):
-        if idx > 0 and not args.dry_run and not args.yes:
-            ans = input(f"\n>>> Ready for next method [{m}] on {clip_path.name}? Press Enter to run (or 'q' to stop): ").strip().lower()
-            if ans == "q":
-                break
-        _run_single_replay(clip_path, m, args)
+    run_idx = 0
+    for clip_path in clip_paths:
+        for m in methods:
+            if run_idx > 0 and not args.dry_run and not args.yes:
+                ans = input(
+                    f"\n>>> Ready for next run [{m}] on {clip_path.name}? Press Enter to run (or 'q' to stop): "
+                ).strip().lower()
+                if ans == "q":
+                    return 0
+            _run_single_replay(clip_path, m, args)
+            run_idx += 1
     return 0
 
 
@@ -1596,7 +1820,7 @@ def cmd_record_live(args: argparse.Namespace) -> int:
                 trial_idx -= 1
                 continue
             if cmd_in == "m":
-                new_m = input("  Enter method (dexpilot / geort / causal_v2 / causal_v3): ").strip().lower()
+                new_m = input("  Enter method (dexpilot / geort / causal_v3 / causal_v37 / causal_v4): ").strip().lower()
                 if new_m:
                     method = new_m
                 trial_idx -= 1
@@ -1686,6 +1910,15 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     (out_dir / "table_3_3_real_replay.md").write_text(md_33, encoding="utf-8")
     (out_dir / "table_3_3_real_replay.tex").write_text(tex_33, encoding="utf-8")
 
+    has_bk_or_r5 = any(
+        math.isfinite(r.get("bk_pinch_index_med_mm", float("nan")))
+        or math.isfinite(r.get("r5_pinky_max_deg", float("nan")))
+        for r in summary
+    )
+    if has_bk_or_r5:
+        tex_33b = render_table_3_3b_backhand_latex(summary)
+        (out_dir / "table_3_3b_backhand_ablation.tex").write_text(tex_33b, encoding="utf-8")
+
     md_34 = render_table_3_4_markdown(cl_summary)
     (out_dir / "table_3_4_closed_loop.md").write_text(md_34, encoding="utf-8")
     if cl_summary["by_method"]:
@@ -1709,6 +1942,8 @@ def cmd_analyze(args: argparse.Namespace) -> int:
 
     print(f"\n[analyze] Reports written to: {out_dir}")
     print(f"  - table_3_3_real_replay.md / .tex ({len(per_clip)} clip-runs, {len(summary)} methods)")
+    if has_bk_or_r5:
+        print("  - table_3_3b_backhand_ablation.tex (R3 backhand pinch + R5 anti-chatter)")
     print(f"  - table_3_4_closed_loop.md ({len(cl_summary['rows'])} closed-loop trials)")
     print(f"  - summary_metrics.json")
     print(f"  - {len(figs)} publication figures (300-DPI PNG + PDF)")
@@ -1758,8 +1993,11 @@ def cmd_status(args: argparse.Namespace) -> int:
                 mat.setdefault(str(meta.get("clip_name", "?")), set()).add(str(meta.get("method", "?")))
             except Exception:
                 pass
+        all_seen = set().union(*mat.values()) if mat else set()
+        cols = [m for m in METHOD_ORDER if (m in ALL_CORE_METHODS or m in all_seen)]
+        cols += sorted(m for m in all_seen if m not in cols)
         for cname, ms in sorted(mat.items()):
-            marks = "  ".join(f"[{'x' if m in ms else ' '}] {m}" for m in ALL_BATCH_METHODS)
+            marks = "  ".join(f"[{'x' if m in ms else ' '}] {m}" for m in cols)
             print(f"   {cname:30s} : {marks}")
 
     _show_matrix("3. Real/Sim Hardware Replay Matrix", replay_dir)
@@ -1790,26 +2028,45 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="subcommand", required=True)
 
     # prepare-segments
-    sp = sub.add_parser("prepare-segments", help="Build standardized R1/R2/R4 replay clips from Quest 3 recordings")
+    sp = sub.add_parser("prepare-segments", help="Build standardized R1-R5 replay clips from Quest 3 recordings")
     sp.add_argument(
         "--clean-npz",
         default=str(DEFAULT_STAGE0_DIR / "quest3_right_20261217_212413_clean_7stages.npz"),
     )
     sp.add_argument(
+        "--paired-npz",
+        default=str(DEFAULT_STAGE0_DIR / "quest3_right_20261221_174026_paired_flip_13stages.npz"),
+    )
+    sp.add_argument(
         "--stress-npz",
         default=str(DEFAULT_STAGE0_DIR / "quest3_right_20261217_170743_multi_6stages.npz"),
+    )
+    sp.add_argument(
+        "--dynamic-npz",
+        default=str(DEFAULT_STAGE0_DIR / "quest3_right_20261221_230102_F0_warmup.npz"),
     )
 
     # replay
     rp = sub.add_parser("replay", help="Run paired open-loop replay (real hardware, sim, or --dry-run)")
-    rp.add_argument("--input", required=True, help="Path or short name of clip .npz (e.g. R2_four_finger_pinch)")
+    rp.add_argument(
+        "--input",
+        required=True,
+        help="Path, short clip name, comma-separated names, or 'all' (e.g. R3_backhand_pinch or all)",
+    )
     rp.add_argument(
         "--method",
-        default="causal_v3",
-        help="Method: dexpilot | geort | causal_v1 | causal_v2 | causal_v3 | causal_v3_noremap | all",
+        default="causal_v4",
+        help=(
+            "Method or preset: dexpilot | geort | causal_v1 | causal_v2 | causal_v3 | "
+            "causal_v35 | causal_v36 | causal_v37 | causal_v4 | causal_v4_nosafety | "
+            "causal_v4_nosightline | causal_v4_noremap | all | all_ablation | all_full"
+        ),
     )
     rp.add_argument("--checkpoint", default=None, help="Optional custom CausalGeoRT .pth checkpoint path")
     rp.add_argument("--label", default=None, help="Optional custom output label")
+    rp.add_argument("--no-safety", action="store_true", help="Disable PerFingerSafetyProjector (online ablation)")
+    rp.add_argument("--no-sightline", action="store_true", help="Disable 3D headset/palm-view sightline frontend (online ablation)")
+    rp.add_argument("--no-thumb-remap", action="store_true", help="Disable C1 Quest 3 thumb workspace remapper (online ablation)")
     rp.add_argument("--side", default="right", choices=("right", "left"))
     rp.add_argument("--hand-id", type=int, default=0)
     rp.add_argument("--ckpt-dir", default=str(DEFAULT_CKPT_DIR))
@@ -1828,7 +2085,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     # record-live
     rl = sub.add_parser("record-live", help="Read-only closed-loop T1-T6 trial logger alongside Web 8080")
-    rl.add_argument("--method", required=True, help="Active method in Web 8080 (e.g. dexpilot, geort, causal_v3)")
+    rl.add_argument("--method", required=True, help="Active method in Web 8080 (e.g. dexpilot, geort, causal_v3, causal_v37, causal_v4)")
     rl.add_argument("--task", default="T1", help="Task ID: T1..T6")
     rl.add_argument("--side", default="right", choices=("right", "left"))
     rl.add_argument("--hand-id", type=int, default=0)
