@@ -1,0 +1,28 @@
+retargeting:
+  type: DexPilot
+  urdf_path: gaiahand20_right.urdf
+  wrist_link_name: right_base_link
+  target_joint_names:
+  - right_thumb_joint_1
+  - right_thumb_joint_2
+  - right_thumb_joint_3
+  - right_thumb_joint_4
+  - right_index_joint_1
+  - right_index_joint_2
+  - right_index_joint_3
+  - right_middle_joint_1
+  - right_middle_joint_2
+  - right_middle_joint_3
+  - right_ring_joint_1
+  - right_ring_joint_2
+  - right_ring_joint_3
+  - right_little_joint_1
+  - right_little_joint_2
+  - right_little_joint_3
+  finger_tip_link_names:
+  - right_thumb_tip_link
+  - right_index_tip_link
+  - right_middle_tip_link
+  - right_ring_tip_link
+  - right_little_tip_link
+  low_pass_alpha: 0.6

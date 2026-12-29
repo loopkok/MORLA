@@ -1,0 +1,61 @@
+{
+  "source": "星际光年/03.URDF",
+  "license": "Vendor package.xml BSD, redistribution pending vendor confirmation",
+  "notes": "Different CAD revisions. Zero right tensors from CSV only. Zero effort/velocity replaced by 2. Tips estimated at STL +X. Signs, collision and dynamics unverified.",
+  "scripts": [
+    "patch_gaiahand_urdf.py",
+    "make_gaiahand_mjcf.py"
+  ],
+  "inputs": {
+    "left": {
+      "gaiahand20_left.csv": "15afcfacea6995ee29a1cecf096f09f22ac46f64e7ee1893230ac3772f916cf9",
+      "gaiahand20_left.urdf": "b76b836dbb8f42e1e0e6aea2096f4d717025bf9a310e1295d8169211c4438a73",
+      "left_base_link.STL": "f5074f4545041a8429ef06b76bc6b04460baa0534609c6fdfd8a9f9bee411648",
+      "left_thumb_link_1.STL": "35bab83d3debde353afa3cbf5655297ffec3615efe3cff5efdc51c0a42e93597",
+      "left_thumb_link_2.STL": "55d79ee1e65f3c3de9a920e3ea0227ea1781ece5957543f442fc51138e4bbeca",
+      "left_thumb_link_3.STL": "a89b2d8cd7dba9aff7a7039418574da63122f382c0107835182642f4105a670f",
+      "left_thumb_link_4.STL": "098f96e8d33d81d265e9722f7821e5ba5001dd3f35b28559f154d443b8e1f24f",
+      "left_index_link_1.STL": "f1bf7a0868d7c55aaefd5d416becb59b38477e44fabe66900c3217dd1278d8a8",
+      "left_index_link_2.STL": "77be2b0a831d7a266dbc143354b55ec50eb7dd1c711f9f9b6e60f9a96f226cae",
+      "left_index_link_3.STL": "b9c1c5f9eed30bb79d18e408d5ac8a2e2b5c92711ad749b6574dae11077cc73e",
+      "left_index_link_4.STL": "ed6a5d6f9b190f463e2161f36ef5f9d0a5eb6f7d6d798f142f3cb175198366ef",
+      "left_middle_link_1.STL": "4f209f1f02d72cdea21b1b4be9c3a488b0c7e0949318e0eabdae6c1941a624ee",
+      "left_middle_link_2.STL": "67fcc327c5bdbcb322ae86882697f7b6e8001a0a9a803b896e839a74904f2159",
+      "left_middle_link_3.STL": "caa08629b36d78d96a291a821790718101e0ec3c050ea71dff997a96e6739d5b",
+      "left_middle_link_4.STL": "2a5e243a78db9f8348b1f18c2d6fa67c8f40a15abf8f859d9ca0c61f2855917e",
+      "left_ring_link_1.STL": "c55ce1782de08fb32545ec97ad786f01396a8d1f16e0a160f7d8258ff9db5361",
+      "left_ring_link_2.STL": "7718fb590e4cb5add617c0ae15249f826eb2751a3268fa09bdf687bf4adc5a8d",
+      "left_ring_link_3.STL": "8924cd5ffb38fd0e076b56bcef50ad5e1f335b5491fbab73935936cde8078900",
+      "left_ring_link_4.STL": "db1ab4f6b93ece21b188846d54c6e7375f1daeabe68f9e13ecff40f47ebc1e39",
+      "left_little_link_1.STL": "e213ea90526b593aa414c7fd1794521a8811792934210e9fd85fb4767e50bbb6",
+      "left_little_link_2.STL": "3caa844ad3875c6da8ef2c7f6a21f9f6a4d4b54ab44dc096d12263fc8217eede",
+      "left_little_link_3.STL": "7073c2b95e49fcd33e000edceee80744304ff42e2f593267a8db9c687654768c",
+      "left_little_link_4.STL": "88f84366946e6351191dabe0787a73d49cc278eddc590831237ba00955651fc5"
+    },
+    "right": {
+      "gaiahand20_right.csv": "601a1cf6ad9a5c47596209b3cd9c32e5ed3eb314a13a6fcecd04e4b9be5ea784",
+      "gaiahand20_right.urdf": "c9703ba0fc7b6e9fdc18353f267f1e7754bf45d1450d7d74a4bea15095525541",
+      "right_base_link.STL": "164e58bfcd3f752305e7840335ef74ee4f072e4f01d297b84c69adb4dd655986",
+      "right_thumb_link_1.STL": "a890ffd8b3d1b275371d2a989afe295ba065265553576a41186f1562ccd5c85e",
+      "right_thumb_link_2.STL": "84f363be2e983002d7afa87a6add76c5fc5271bc963fe0f3bed0c6f243f30555",
+      "right_thumb_link_3.STL": "520fc8393029dfa534bfb9703d15b8c106dedca3a704b25e3f96907c8becc476",
+      "right_thumb_link_4.STL": "4e686aad0ff4fa3220be7f3ddde8bffab8120254969369d74eb5a2958e9c12b9",
+      "right_index_link_1.STL": "44d09557e056a45fdd7229b5a1fcd2951d3b593675747c4c72f7e6ede4853ec3",
+      "right_index_link_2.STL": "c5f57634c7fdeeeb9873630a61375a2d50e9820536416cc34fa3ae34dedd299e",
+      "right_index_link_3.STL": "1da7d76f2763e96804f16ad50126551fa7f4ed9a68e9c83dc3d8569e7c5dd5c2",
+      "right_index_link_4.STL": "b488e08ec8ffbfb43718b3bb684c71bb4530f0b35e7b2f2d747834b97d8373c1",
+      "right_middle_link_1.STL": "7b780fd3c98d9188fb5144365c477724138db13085ca5a39373599f44758195a",
+      "right_middle_link_2.STL": "aa0afec24ea2ee8617e58ad2c7b66d9d540f34b76c127f6fa0625c9a0a2b8aa4",
+      "right_middle_link_3.STL": "863616b32b1f0024eb91d6807c1789fa51e3c0e1ce73bd132a196566c3118bda",
+      "right_middle_link_4.STL": "6f3d98dc9cc7c7a9dd523b02d596c9c486b897f16398d42be441a13ddf71118f",
+      "right_ring_link_1.STL": "8a4a6d6d94c368ed69c72f1af10f29e60a120ea27c0115875101cb6fa90acd34",
+      "right_ring_link_2.STL": "3e8fda3708b82533770bba5ada024e12b01b106813df94dc61073c9493345dbd",
+      "right_ring_link_3.STL": "adf4f51c285acc3c29e4f0b2d4d96f6306bcb3cfb481903249ffd7b37c38073c",
+      "right_ring_link_4.STL": "f4fd84007c9ff4a9c6ed34cbebb7fca95065d8af6d507966ab77811766aaf981",
+      "right_little_link_1.STL": "7d5e2058f7b6d58721da447f734e199160c207753bfae4ef697a08f5e4d243fe",
+      "right_little_link_2.STL": "31f5e965ef5fcbdf4724308d31e609ac56811c9372d44d66c65867279013fba2",
+      "right_little_link_3.STL": "cdd5deeefa0a47db2ed29bda6a6e7d34d5f41f0c68d60d424a09462a668f51a5",
+      "right_little_link_4.STL": "c1d8e556d7ca1339ec97c3bd6aaecb8a0ccd8d5a5d5934725ce1a3033a6b085e"
+    }
+  }
+}

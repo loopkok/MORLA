@@ -1,0 +1,70 @@
+assembly_version: 1
+assembly_id: gaiahand20_dual_quest
+revision: 1
+instances:
+  quest:
+    plugin: morla.input.quest
+    version: 1.0.0
+    backend: fake
+    parameters:
+      side: both
+  left_hand:
+    plugin: morla.stellarobot.gaiahand20
+    version: 1.0.0
+    backend: fake
+    parameters:
+      side: left
+  right_hand:
+    plugin: morla.stellarobot.gaiahand20
+    version: 1.0.0
+    backend: fake
+    parameters:
+      side: right
+bindings:
+- id: quest_left_hand
+  source: quest.left_landmarks
+  target: left_hand.position_target
+  controller: morla.stellarobot.gaiahand20.retarget
+  deadman: quest.left_hold
+  input_basis_id: unity_left_handed_v1
+- id: quest_right_hand
+  source: quest.right_landmarks
+  target: right_hand.position_target
+  controller: morla.stellarobot.gaiahand20.retarget
+  deadman: quest.right_hold
+  input_basis_id: unity_left_handed_v1
+capture:
+  state:
+  - left_hand.position
+  - right_hand.position
+  action:
+  - left_hand.position_target
+  - right_hand.position_target
+  sensors:
+  - left_hand.motor_telemetry
+  - right_hand.motor_telemetry
+  dataset_fps: 30
+  action_source: command
+  hold_frames: 0
+  max_gap_ms: 100
+mounts:
+- parent: world
+  child: left_hand.base
+  transform:
+  - 0
+  - 0.15
+  - 0
+  - 0
+  - 0
+  - 0
+  - 1
+- parent: world
+  child: right_hand.base
+  transform:
+  - 0
+  - -0.15
+  - 0
+  - 0
+  - 0
+  - 0
+  - 1

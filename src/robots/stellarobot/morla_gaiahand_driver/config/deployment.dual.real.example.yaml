@@ -1,0 +1,36 @@
+deployment_version: 1
+deployment_id: gaiahand20_bench_a
+instances:
+  quest:
+    backend: real
+    device_id: quest3_headset_01
+    resource_key: net:quest3:bench_a
+  left_hand:
+    backend: real
+    device_id: REPLACE_WITH_LEFT_BY_ID_BASENAME
+    resource_key: serial:REPLACE_WITH_LEFT_BY_ID_BASENAME
+    resources: ['serial:REPLACE_WITH_LEFT_BY_ID_BASENAME']
+    parameters:
+      connection_mode: serial
+      port: /dev/serial/by-id/REPLACE_WITH_LEFT_BY_ID_BASENAME
+      baudrate: 921600
+      has_main_board: true
+      smooth_level: 3
+    verified: false
+    stop_verified: false
+  right_hand:
+    backend: real
+    device_id: REPLACE_WITH_RIGHT_BY_ID_BASENAME
+    resource_key: serial:REPLACE_WITH_RIGHT_BY_ID_BASENAME
+    resources: ['serial:REPLACE_WITH_RIGHT_BY_ID_BASENAME']
+    parameters:
+      connection_mode: serial
+      port: /dev/serial/by-id/REPLACE_WITH_RIGHT_BY_ID_BASENAME
+      baudrate: 921600
+      has_main_board: true
+      smooth_level: 3
+    verified: false
+    stop_verified: false
+calibrations: {}
+metadata:
+  acceptance_record: REPLACE_WITH_EVIDENCE_REFERENCE

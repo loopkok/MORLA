@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.8)
+project(gaiahand_description)
+find_package(ament_cmake REQUIRED)
+install(DIRECTORY meshes mjcf scripts urdf DESTINATION share/${PROJECT_NAME})
+install(FILES PROVENANCE.json DESTINATION share/${PROJECT_NAME})
+install(FILES models.json DESTINATION share/${PROJECT_NAME})
+ament_index_register_resource(morla_models CONTENT "models.json")
+ament_package()

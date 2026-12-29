@@ -1,0 +1,162 @@
+<mujoco model="gaiahand20_right">
+  <compiler angle="radian" meshdir="../meshes/gaiahand20_right" />
+  <option integrator="implicitfast" />
+  <asset>
+    <mesh name="right_base_link" file="right_base_link.STL" />
+    <mesh name="right_thumb_link_1" file="right_thumb_link_1.STL" />
+    <mesh name="right_thumb_link_2" file="right_thumb_link_2.STL" />
+    <mesh name="right_thumb_link_3" file="right_thumb_link_3.STL" />
+    <mesh name="right_thumb_link_4" file="right_thumb_link_4.STL" />
+    <mesh name="right_index_link_1" file="right_index_link_1.STL" />
+    <mesh name="right_index_link_2" file="right_index_link_2.STL" />
+    <mesh name="right_index_link_3" file="right_index_link_3.STL" />
+    <mesh name="right_index_link_4" file="right_index_link_4.STL" />
+    <mesh name="right_middle_link_1" file="right_middle_link_1.STL" />
+    <mesh name="right_middle_link_2" file="right_middle_link_2.STL" />
+    <mesh name="right_middle_link_3" file="right_middle_link_3.STL" />
+    <mesh name="right_middle_link_4" file="right_middle_link_4.STL" />
+    <mesh name="right_ring_link_1" file="right_ring_link_1.STL" />
+    <mesh name="right_ring_link_2" file="right_ring_link_2.STL" />
+    <mesh name="right_ring_link_3" file="right_ring_link_3.STL" />
+    <mesh name="right_ring_link_4" file="right_ring_link_4.STL" />
+    <mesh name="right_little_link_1" file="right_little_link_1.STL" />
+    <mesh name="right_little_link_2" file="right_little_link_2.STL" />
+    <mesh name="right_little_link_3" file="right_little_link_3.STL" />
+    <mesh name="right_little_link_4" file="right_little_link_4.STL" />
+  </asset>
+  <worldbody>
+    <body name="right_base_link">
+      <inertial pos="-0.012736 0.0021055 0.089307" mass="0.25552" fullinertia="0.0001872 0.00012236 9.0958E-05 -6.513E-07 9.4711E-06 -3.9892E-06" />
+      <geom type="mesh" mesh="right_base_link" contype="0" conaffinity="0" />
+      <body name="right_thumb_link_1" quat="0.00010216999446722531 -0.7071067734204344 0.0001073646908847925 -0.7071067734204345" pos="-0.012868 0.032392 0.068452">
+        <joint name="right_thumb_joint_1" axis="0 0 1" range="-0.6981 0.6981" damping="0.01" armature="0.0001" />
+        <inertial pos="4.59873452525114E-06 0.0117078315613512 0.0170967629151401" mass="0.0293793580935524" fullinertia="0.000005 0.000002 0.000006 0.000001 0.000000 0.000000" />
+        <geom type="mesh" mesh="right_thumb_link_1" contype="0" conaffinity="0" />
+        <body name="right_thumb_link_2" quat="0.7071054825112363 0.0 -0.7071080798594735 0.0" pos="0 0 0.02355">
+          <joint name="right_thumb_joint_2" axis="0 0 -1" range="-1.0472 1.5708" damping="0.01" armature="0.0001" />
+          <inertial pos="0.00999538873035311 -3.32108297113054E-09 8.40028750509238E-05" mass="0.004365126948583" fullinertia="1.391689143871E-07 1.464235120451E-07 1.22705538688514E-07 -3.16207160311523E-14 1.26535870713809E-08 5.36164065036423E-14" />
+          <geom type="mesh" mesh="right_thumb_link_2" contype="0" conaffinity="0" />
+          <body name="right_thumb_link_3" quat="0.7071054825112363 -0.7071080798594735 0.0 0.0" pos="0.02 0 0">
+            <joint name="right_thumb_joint_3" axis="0 0 1" range="0 1.5708" damping="0.01" armature="0.0001" />
+            <inertial pos="0.0155316673642969 -0.00474995778430732 5.38957684267233E-06" mass="0.0306111200991876" fullinertia="0.000001 0.000006 0.000006 0.000000 0.000000 0.000000" />
+            <geom type="mesh" mesh="right_thumb_link_3" contype="0" conaffinity="0" />
+            <body name="right_thumb_link_4" quat="1.0 0.0 0.0 0.0" pos="0.0465 0 0">
+              <joint name="right_thumb_joint_4" axis="0 0 1" range="0 1.5708" damping="0.01" armature="0.0001" />
+              <inertial pos="0.0158264161448218 -0.00419485306612965 4.87986416741748E-06" mass="0.0275584560502729" fullinertia="0.000001 0.000005 0.000005 0.000000 0.000000 0.000000" />
+              <geom type="mesh" mesh="right_thumb_link_4" contype="0" conaffinity="0" />
+              <body name="right_thumb_tip_link" quat="1.0 0.0 0.0 0.0" pos="0.051645517 -0.0023667896 0.0" />
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="right_index_link_1" quat="0.00010216999446722531 -0.7071067734204344 0.0001073646908847925 -0.7071067734204345" pos="-0.0016678 0.035869 0.1306">
+        <joint name="right_index_joint_1" axis="0 0 1" range="-0.6981 0.3491" damping="0.01" armature="0.0001" />
+        <inertial pos="0.000743908629022523 -5.55341323325853E-06 0.00357430253049612" mass="0.0288509871302188" fullinertia="0.000004 0.000004 0.000001 0.000000 0.000000 0.000000" />
+        <geom type="mesh" mesh="right_index_link_1" contype="0" conaffinity="0" />
+        <body name="right_index_link_2" quat="0.7071054825112363 0.7071080798594735 0.0 0.0" pos="0.014 0 0">
+          <joint name="right_index_joint_2" axis="0 0 1" range="0 1.5708" damping="0.01" armature="0.0001" />
+          <inertial pos="0.0313933776378512 -0.00152877020642319 -4.42497851162182E-06" mass="0.0304803820111362" fullinertia="0.000007 0.000007 0.000001 0.000000 -0.000001 0.000000" />
+          <geom type="mesh" mesh="right_index_link_2" contype="0" conaffinity="0" />
+          <body name="right_index_link_3" quat="1.0 0.0 0.0 0.0" pos="0.0489 0.00312 0">
+            <joint name="right_index_joint_3" axis="0 0 1" range="0 1.5708" damping="0.01" armature="0.0001" />
+            <inertial pos="0.0121799388549619 -0.00381320078798462 -0.0010283975785302" mass="0.00393370093981394" fullinertia="1.55586199429442E-07 3.36523132857888E-07 2.96577795208698E-07 1.07858851345973E-09 -1.3028046307468E-08 -4.65730621049171E-09" />
+            <geom type="mesh" mesh="right_index_link_3" contype="0" conaffinity="0" />
+            <body name="right_index_link_4" quat="1.0 0.0 0.0 0.0" pos="0.03 0 0">
+              <joint name="right_index_joint_4" axis="0 0 1" range="0 1.5708" damping="0.01" armature="0.0001" />
+              <inertial pos="0.0093271688625714 -0.00406005222330917 7.09260613723853E-05" mass="0.00496625808965121" fullinertia="1.25582530969305E-07 4.48881221818645E-07 3.97313696484042E-07 -1.77670214413739E-08 6.25902922683941E-09 1.93572064653107E-09" />
+              <geom type="mesh" mesh="right_index_link_4" contype="0" conaffinity="0" />
+              <body name="right_index_tip_link" quat="1.0 0.0 0.0 0.0" pos="0.027789842 -0.002437953 -1.1641532e-08" />
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="right_middle_link_1" quat="0.00010216999446722531 -0.7071067734204344 0.0001073646908847925 -0.7071067734204345" pos="-0.0016678 0.011319 0.13459">
+        <joint name="right_middle_joint_1" axis="0 0 1" range="-0.5236 0.5236" damping="0.01" armature="0.0001" />
+        <inertial pos="0.000743895525769034 -7.09562966077701E-06 0.0035743025137824" mass="0.0288509871628647" fullinertia="0.000004 0.000004 0.000001 0.000000 0.000000 0.000000" />
+        <geom type="mesh" mesh="right_middle_link_1" contype="0" conaffinity="0" />
+        <body name="right_middle_link_2" quat="0.7071051026048633 0.7071076999517051 -0.0007329881043115279 -0.0007329854119008274" pos="0.014 -2.9024E-05 0">
+          <joint name="right_middle_joint_2" axis="0 0 1" range="0 1.5708" damping="0.01" armature="0.0001" />
+          <inertial pos="0.0313933781819635 -0.00152877026923516 -4.42504304134193E-06" mass="0.0304803814022287" fullinertia="0.000007 0.000007 0.000001 0.000000 -0.000001 0.000000" />
+          <geom type="mesh" mesh="right_middle_link_2" contype="0" conaffinity="0" />
+          <body name="right_middle_link_3" quat="1.0 0.0 0.0 0.0" pos="0.0489 0.00312 0">
+            <joint name="right_middle_joint_3" axis="0 0 1" range="0 1.5708" damping="0.01" armature="0.0001" />
+            <inertial pos="0.012179937973861 -0.00381320273518451 -0.00102839797795001" mass="0.00393370033061842" fullinertia="1.55586180441927E-07 3.36523118477632E-07 2.96577756975781E-07 1.07859834822883E-09 -1.30280588751334E-08 -4.65730221391952E-09" />
+            <geom type="mesh" mesh="right_middle_link_3" contype="0" conaffinity="0" />
+            <body name="right_middle_link_4" quat="1.0 0.0 0.0 0.0" pos="0.03 0 0">
+              <joint name="right_middle_joint_4" axis="0 0 1" range="0 1.5708" damping="0.01" armature="0.0001" />
+              <inertial pos="0.00932716914952836 -0.00406005253689868 7.09260383274651E-05" mass="0.00496625793579307" fullinertia="1.25582544545842E-07 4.48881211208541E-07 3.97313666721177E-07 -1.77670288996541E-08 6.25900572778162E-09 1.93573613139696E-09" />
+              <geom type="mesh" mesh="right_middle_link_4" contype="0" conaffinity="0" />
+              <body name="right_middle_tip_link" quat="1.0 0.0 0.0 0.0" pos="0.027789842 -0.002437953 -1.1641532e-08" />
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="right_ring_link_1" quat="0.00010216999446722531 -0.7071067734204344 0.0001073646908847925 -0.7071067734204345" pos="-0.0016678 -0.013175 0.12959">
+        <joint name="right_ring_joint_1" axis="0 0 1" range="-0.3491 0.6109" damping="0.01" armature="0.0001" />
+        <inertial pos="0.000743908629034874 -5.55341323327761E-06 0.00357430253047761" mass="0.0288509871302187" fullinertia="0.000004 0.000004 0.000001 0.000000 0.000000 0.000000" />
+        <geom type="mesh" mesh="right_ring_link_1" contype="0" conaffinity="0" />
+        <body name="right_ring_link_2" quat="0.7071054825112363 0.7071080798594735 0.0 0.0" pos="0.014 0 0">
+          <joint name="right_ring_joint_2" axis="0 0 1" range="0 1.5708" damping="0.01" armature="0.0001" />
+          <inertial pos="0.0313933776378529 -0.00152877020638439 -4.42497851214224E-06" mass="0.0304803820111361" fullinertia="0.000007 0.000007 0.000001 0.000000 -0.000001 0.000000" />
+          <geom type="mesh" mesh="right_ring_link_2" contype="0" conaffinity="0" />
+          <body name="right_ring_link_3" quat="1.0 0.0 0.0 0.0" pos="0.0489 0.00312 0">
+            <joint name="right_ring_joint_3" axis="0 0 1" range="0 1.5708" damping="0.01" armature="0.0001" />
+            <inertial pos="0.012179938765627 -0.00381320056058107 -0.00102839749609262" mass="0.00393370099614391" fullinertia="1.55586198492514E-07 3.36523136807383E-07 2.96577796800779E-07 1.07859262741576E-09 -1.30280443408179E-08 -4.65730917819106E-09" />
+            <geom type="mesh" mesh="right_ring_link_3" contype="0" conaffinity="0" />
+            <body name="right_ring_link_4" quat="1.0 0.0 0.0 0.0" pos="0.03 0 0">
+              <joint name="right_ring_joint_4" axis="0 0 1" range="0 1.5708" damping="0.01" armature="0.0001" />
+              <inertial pos="0.00932716886256235 -0.00406005222329535 7.09260613699393E-05" mass="0.004966258089651" fullinertia="1.25582530969287E-07 4.48881221818301E-07 3.97313696483828E-07 -1.77670214418348E-08 6.25902922723865E-09 1.93572064652879E-09" />
+              <geom type="mesh" mesh="right_ring_link_4" contype="0" conaffinity="0" />
+              <body name="right_ring_tip_link" quat="1.0 0.0 0.0 0.0" pos="0.027789842 -0.002437953 -1.1641532e-08" />
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="right_little_link_1" quat="0.00010216999446722531 -0.7071067734204344 0.0001073646908847925 -0.7071067734204345" pos="-0.0016678 -0.037584 0.12258">
+        <joint name="right_little_joint_1" axis="0 0 1" range="0 0.6981" damping="0.01" armature="0.0001" />
+        <inertial pos="0.000743895525769471 -7.09562966128702E-06 0.00357430251378242" mass="0.0288509871628647" fullinertia="0.000004 0.000004 0.000001 0.000000 0.000000 0.000000" />
+        <geom type="mesh" mesh="right_little_link_1" contype="0" conaffinity="0" />
+        <body name="right_little_link_2" quat="0.7071051026048633 0.7071076999517051 -0.0007329881043115279 -0.0007329854119008274" pos="0.014 -2.9024E-05 0">
+          <joint name="right_little_joint_2" axis="0 0 1" range="0 1.5708" damping="0.01" armature="0.0001" />
+          <inertial pos="0.0313933781817062 -0.0015287702708865 -4.42504300206953E-06" mass="0.0304803814066348" fullinertia="0.000007 0.000007 0.000001 0.000000 -0.000001 0.000000" />
+          <geom type="mesh" mesh="right_little_link_2" contype="0" conaffinity="0" />
+          <body name="right_little_link_3" quat="1.0 0.0 0.0 0.0" pos="0.0489 0.00312 0">
+            <joint name="right_little_joint_3" axis="0 0 1" range="0 1.5708" damping="0.01" armature="0.0001" />
+            <inertial pos="0.0121799378841558 -0.00381320250691307 -0.0010283978953143" mass="0.00393370038722117" fullinertia="1.55586179503933E-07 3.3652312244091E-07 2.96577758582878E-07 1.07860246781737E-09 -1.30280569047199E-08 -4.65730518076022E-09" />
+            <geom type="mesh" mesh="right_little_link_3" contype="0" conaffinity="0" />
+            <body name="right_little_link_4" quat="1.0 0.0 0.0 0.0" pos="0.03 0 0">
+              <joint name="right_little_joint_4" axis="0 0 1" range="0 1.5708" damping="0.01" armature="0.0001" />
+              <inertial pos="0.00932716914948373 -0.00406005253700263 7.09260383258623E-05" mass="0.00496625793579298" fullinertia="1.25582544545486E-07 4.48881211208927E-07 3.97313666721212E-07 -1.77670288961047E-08 6.25900572780279E-09 1.93573613132852E-09" />
+              <geom type="mesh" mesh="right_little_link_4" contype="0" conaffinity="0" />
+              <body name="right_little_tip_link" quat="1.0 0.0 0.0 0.0" pos="0.027789842 -0.002437953 -1.1641532e-08" />
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <equality>
+    <joint joint1="right_index_joint_4" joint2="right_index_joint_3" polycoef="0 1 0 0 0" />
+    <joint joint1="right_middle_joint_4" joint2="right_middle_joint_3" polycoef="0 1 0 0 0" />
+    <joint joint1="right_ring_joint_4" joint2="right_ring_joint_3" polycoef="0 1 0 0 0" />
+    <joint joint1="right_little_joint_4" joint2="right_little_joint_3" polycoef="0 1 0 0 0" />
+  </equality>
+  <actuator>
+    <position name="right_thumb_joint_1_servo" joint="right_thumb_joint_1" ctrlrange="-0.6981 0.6981" kp="2" kv="0.04" />
+    <position name="right_thumb_joint_2_servo" joint="right_thumb_joint_2" ctrlrange="-1.0472 1.5708" kp="2" kv="0.04" />
+    <position name="right_thumb_joint_3_servo" joint="right_thumb_joint_3" ctrlrange="0 1.5708" kp="2" kv="0.04" />
+    <position name="right_thumb_joint_4_servo" joint="right_thumb_joint_4" ctrlrange="0 1.5708" kp="2" kv="0.04" />
+    <position name="right_index_joint_1_servo" joint="right_index_joint_1" ctrlrange="-0.6981 0.3491" kp="2" kv="0.04" />
+    <position name="right_index_joint_2_servo" joint="right_index_joint_2" ctrlrange="0 1.5708" kp="2" kv="0.04" />
+    <position name="right_index_joint_3_servo" joint="right_index_joint_3" ctrlrange="0 1.5708" kp="2" kv="0.04" />
+    <position name="right_middle_joint_1_servo" joint="right_middle_joint_1" ctrlrange="-0.5236 0.5236" kp="2" kv="0.04" />
+    <position name="right_middle_joint_2_servo" joint="right_middle_joint_2" ctrlrange="0 1.5708" kp="2" kv="0.04" />
+    <position name="right_middle_joint_3_servo" joint="right_middle_joint_3" ctrlrange="0 1.5708" kp="2" kv="0.04" />
+    <position name="right_ring_joint_1_servo" joint="right_ring_joint_1" ctrlrange="-0.3491 0.6109" kp="2" kv="0.04" />
+    <position name="right_ring_joint_2_servo" joint="right_ring_joint_2" ctrlrange="0 1.5708" kp="2" kv="0.04" />
+    <position name="right_ring_joint_3_servo" joint="right_ring_joint_3" ctrlrange="0 1.5708" kp="2" kv="0.04" />
+    <position name="right_little_joint_1_servo" joint="right_little_joint_1" ctrlrange="0 0.6981" kp="2" kv="0.04" />
+    <position name="right_little_joint_2_servo" joint="right_little_joint_2" ctrlrange="0 1.5708" kp="2" kv="0.04" />
+    <position name="right_little_joint_3_servo" joint="right_little_joint_3" ctrlrange="0 1.5708" kp="2" kv="0.04" />
+  </actuator>
+</mujoco>

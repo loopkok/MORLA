@@ -1,0 +1,23 @@
+{
+  "source": "星际光年/02.HandSDK",
+  "license": "MIT per METADATA, redistribution pending confirmation",
+  "install": "/usr/bin/python3 -m pip install handsdk-1.1.1-cp310-cp310-manylinux_2_35_x86_64.whl",
+  "wheels": {
+    "packages/01.Win/v1.0.0/handsdk-1.0.0-cp310-cp310-win_amd64.whl": "f3d1905fb72f7bc3a2cbe4491cb65946703f4de9a68799028a5bfa25e428fabe",
+    "packages/01.Win/v1.1.0/handsdk-1.1.0-cp310-cp310-win_amd64.whl": "27e5aa5b526d9bfa8badb8bd9325e96c8115bbaa2b394fa28a17930aac5908de",
+    "packages/01.Win/v1.1.0/handsdk-1.1.0-cp312-cp312-win_amd64.whl": "2c92b9e5fbc770d276408a207d09bd256f75c5556a27ac18ea53eb54f5ed78af",
+    "packages/01.Win/v1.1.1/handsdk-1.1.1-cp310-cp310-win_amd64.whl": "3c2b61bf43d0d5389119f216e9ebd1cd8d4ac54d13e3e6c66096297b4838abbd",
+    "packages/01.Win/v1.1.1/handsdk-1.1.1-cp312-cp312-win_amd64.whl": "90f9650e1c7081fc058db5171a2268e043b13553a3d69ab5adba220d9d40d828",
+    "packages/02.Linux/arm/ubuntu18/handsdk-1.0.0-cp310-cp310-manylinux_2_24_aarch64.whl": "60f330418646e9c2e08e83be63ccfe270da3b9ed3d970d9d2fd64b2f79e8b162",
+    "packages/02.Linux/arm/ubuntu18/handsdk-1.0.0-cp312-cp312-manylinux_2_24_aarch64.whl": "3caa0c7f2fb2c602a608076ecf512807690421e24c66f03ef7a401e1174897dc",
+    "packages/02.Linux/x86_64/v1.0.0/handsdk-1.0.0-cp310-cp310-manylinux_2_35_x86_64.whl": "4c502a2726b968209e8ca78eb94a9504dd6d2d5bd4f72c1286441811ee0fbf2c",
+    "packages/02.Linux/x86_64/v1.1.0/ubuntu20/handsdk-1.1.0-cp310-cp310-manylinux_2_31_x86_64.whl": "13584223efb732198d295ac002e0aee2d4e75b721c3594986d886cbe76611193",
+    "packages/02.Linux/x86_64/v1.1.0/ubuntu20/handsdk-1.1.0-cp312-cp312-manylinux_2_31_x86_64.whl": "902bd0fe22d48ad3dcc3f4ccd4775f42be594cbfabed6de2268227096add1ab4",
+    "packages/02.Linux/x86_64/v1.1.1/ubuntu20/handsdk-1.1.1-cp310-cp310-manylinux_2_31_x86_64.whl": "48bd5c16a4846eab4d0a99eac9d373889b9c06cf7f8d8bdb232f74e8d49dabcf",
+    "packages/02.Linux/x86_64/v1.1.1/ubuntu20/handsdk-1.1.1-cp312-cp312-manylinux_2_31_x86_64.whl": "6787c402c82e15e1a247b1bf35f319fc1218132cafbd3a6182c93966cb0b43a1",
+    "packages/02.Linux/x86_64/v1.1.1/ubuntu22/handsdk-1.1.1-cp310-cp310-manylinux_2_35_x86_64.whl": "903faa2e6fc9f958ac2a193fcbe3f3441c11108ebf8b3e3c5f00746b66a6fd76",
+    "packages/02.Linux/x86_64/v1.1.1/ubuntu22/handsdk-1.1.1-cp312-cp312-manylinux_2_35_x86_64.whl": "3212adbd6cc165ad7120244e3d7019e5958577b717d1fea82915264c3276b154",
+    "packages/02.Linux/x86_64/v1.1.1/ubuntu24/handsdk-1.1.1-cp310-cp310-manylinux_2_38_x86_64.whl": "c86b6ea0742350fb046bc3d68d559480bb55740c60079e38bdf84a0f47b289a5",
+    "packages/02.Linux/x86_64/v1.1.1/ubuntu24/handsdk-1.1.1-cp312-cp312-manylinux_2_38_x86_64.whl": "2904a2683c03fbebef57f7c13b587e2c9944c843e5e0b59921275628e0efa4d1"
+  }
+}

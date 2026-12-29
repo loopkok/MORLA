@@ -1,0 +1,8 @@
+{
+  "morla.controllers": {
+    "morla.stellarobot.gaiahand20.retarget": "morla_gaiahand_driver.retargeting:create_controller"
+  },
+  "morla.controller_dependencies": {
+    "morla.stellarobot.gaiahand20.retarget": "morla_gaiahand_driver.retargeting:preflight"
+  }
+}

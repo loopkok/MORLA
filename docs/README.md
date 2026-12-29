@@ -12,6 +12,8 @@ XHand 右手 GeoRT 神经网络重定向集成（Composable + ROS 2 双链路与
 
 XHand 双手 CausalGeoRT（V3.7 → V4-Full 双向特权蒸馏）因果时序抗遮挡重定向、真机排他锁修复与第三章评测工具链见 [V3.7 实施与验证日志](integrations/XHAND_CAUSAL_GEORT_IMPLEMENTATION_2026-12-22.md)、[V4-Full 双向特权蒸馏报告与表 3.2b 消融](integrations/XHAND_V4_PRIVILEGED_DISTILLATION_PROTOTYPE_AND_PLAN_2026-12-26.md) 与 [V2–V4 演进及评测规范](integrations/XHAND_V2_REAL_ROBOT_REVIEW_V3_OCCLUSION_DESIGN_AND_EVAL_PROTOCOL_2026-12-18.md)。
 
+星际光年 GaiaHand 20（左右手）独立描述包、只读 SDK 驱动、DexPilot 重定向与双手 MuJoCo 联动仿真见 [移植计划](integrations/GAIAHAND20_INTEGRATION_PLAN.md)、[接入记录与工作单](integrations/gaiahand20.md) 与 [实施与验收日志（2026-12-29）](integrations/GAIAHAND20_IMPLEMENTATION_2026-12-29.md)（Fake/仿真/合成 Quest 离线验收通过，实体手只读门禁且硬件验收待执行）。
+
 FR3 当前 SDK 已在本地切换为 V2.1.5 / Robot V3.8.5（20003 + 20004），详见 [SDK 迁移说明](integrations/FR3_SDK_2_1_5_MIGRATION.md)。本轮尚未同步主机。
 
 # 排查经验索引（Troubleshooting & Investigation）

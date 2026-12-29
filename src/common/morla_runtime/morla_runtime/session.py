@@ -201,7 +201,7 @@ class RuntimeSession:
                 return True
         for key, instance in self.instances.items():
             backend, plugin = instance.get('backend', 'fake'), instance['plugin_id']
-            missing = []
+            missing = [name for name in instance.get('python_modules', []) if module_missing(name)]
             model = instance.get('geometry', {}).get('simulation') if backend == 'sim' else None
             provider = model.get('provider') if model else None
             if provider:
@@ -275,8 +275,8 @@ class RuntimeSession:
                 selected = [entry for entry in entries if entry.name == plugin + ':real']
                 if selected:
                     checks.append({'instance_id': key, 'backend': backend,
-                                   'backend_available': len(selected) == 1,
-                                   'missing': [] if len(selected) == 1 else ['ambiguous_adapter_entry_point'],
+                                   'backend_available': len(selected) == 1 and not missing,
+                                   'missing': missing + ([] if len(selected) == 1 else ['ambiguous_adapter_entry_point']),
                                    'probe': 'installed_adapter_metadata_only_dependencies_unchecked',
                                    'render_context_verified': None})
                     continue

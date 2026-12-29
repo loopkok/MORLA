@@ -31,6 +31,10 @@ class FakeAdapter:
                 dim = int(definition.get('dim', len(self.values)))
                 sample['values'] = list(self.values) if name == feedback and len(self.values) == dim else [0.0] * dim
                 sample['unit'] = definition.get('unit', '')
+            if definition.get('sample_fields'):
+                import numpy as np
+                sample['fields'] = {key: np.zeros(spec['shape'], dtype=spec['dtype']).tolist()
+                                    for key, spec in definition['sample_fields'].items()}
             ports[name] = sample
         return {'ports': ports, 'sample_ns': now_ns, 'source': 'fake', 'synthetic': True, 'measured': False}
 

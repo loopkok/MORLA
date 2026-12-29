@@ -1,5 +1,19 @@
 # Changelog（MORLA）
 
+## 2026-12-29 — 星际光年 GaiaHand 20（左右手）独立接入、公共层通用扩展与离线/仿真验收
+
+- **独立描述包与驱动/重定向组件包（`src/robots/stellarobot/`）**：
+  - 新增 `gaiahand_description`（`ament_cmake`）：迁入原厂 42 个左右手 STL（[PROVENANCE.json](src/robots/stellarobot/gaiahand_description/PROVENANCE.json) 记录全部 SHA-256），提供可复现脚本（`patch_gaiahand_urdf.py`、`make_gaiahand_mjcf.py`）修复右手 9 个零惯量连杆与零限值、追加 5 个指尖连杆并生成含 4 个被动 DIP `equality/joint` 的左右手 MJCF；通过 `models.json`（`morla_models`）注册 4 条模型（全仓模型目录 `33 → 37`）。
+  - 新增 `morla_gaiahand_driver`（`ament_python`）：声明 `morla.stellarobot.gaiahand20@1.0.0`（左右独立实例、16 主动关节、`port_roles`、`motor_telemetry` `sample_fields`、`serial_by_id_parameter: "port"`、`stop_policy: "read_only_no_control"`、`python_modules: ["hand", "serial"]` 与 Web Fake/Quest 预设）和 `morla.stellarobot.gaiahand20.retarget@1.0.0`（Unity 21 点掌面坐标系转换 + DexPilot，含旧版 `dex_retargeting` `reset()` 重建防呆）；提供 `gaiahand_driver` ROS 2 入口、`gaiahand_audit` 只读审计 CLI 与双 Fake/Sim/Quest 装配及脱敏部署模板。不打包厂商闭源 `handsdk` wheel，实体后端默认只读门禁，拒绝使能、运动、回零与控制码下发。
+- **HandSDK 协议与只读边界二轮验收修复**：
+  - 修正 `transport.py` 按 HandSDK 1.1.1 真实嵌套手指字典 `{1:[4],2:[3],3:[3],4:[3],5:[3]}` 解包 `get_joints_pos_vel()`；兼容 `get_motor_status(motor_id=None)` 的 `{id: dict}` 与 `{id: bool}` 两种返回形态并将全电机状态轮询独立限频 ≤ 4 Hz（带独立 `status_ns` 与 500 ms 保鲜判断、可配 `motor_status_timeout_s`），后台轮询线程与 `gaiahand_audit` 容忍瞬时超时并自动恢复。
+  - `GaiaHandAdapter.stop()` 在只读阶段保持无控制码空操作，确保 `RuntimeSession.stop()` 正常清理不下发未验收 `emergency_stop()`；移除注入 `factory` 对 `validate_configuration()` 资源校验的旁路；将单测重命名为 `test_gaiahand_retargeting.py` 避免与 `morla_teleop` 冲突并清理 `.pytest_cache`。
+- **公共层零品牌通用扩展与 CI 接入**：
+  - `morla_core/composition/compiler.py` 与 `morla_runtime/session.py` 新增通用 `python_modules` 预检与 `resources.serial_by_id_parameter` 编译期 `serial:<basename>` 资源规范化/冲突检查；`morla_runtime/adapters.py` 为 `FakeAdapter` 补齐 `sample_fields` 合成零值；`morla_runtime/composable_scene.py` 与 `sim_mujoco.py` 支持未驱动被动 `equality/joint` 从动关节与运动学多项式联动（配套 `test_passive_joint_scene.py`）。
+  - `scripts/test_composable.sh`（`pure`/`fake`/`sim`/`web`）与 `.github/workflows/composable.yml`（`description-install` ROS 2 Humble `regular`/`symlink` 双布局）均已纳入 `gaiahand_description` 与 `morla_gaiahand_driver`。
+- **验证与未覆盖边界**：在 macOS arm64（Python 3.13.5）二轮复测 `morla_runtime.cli --models`（**37 models，0 诊断**）、左右手 `conformance --exercise-fake`、3 份装配 CLI 编译、`gaiahand_audit --help`、`external` **1 passed**、`fake` **41 passed**、`sim` **31 passed**、`learning` **9 passed**，以及 GaiaHand + `morla_core`/`morla_runtime`/`morla_teleop` 联合回归 **228 passed / 7 skipped**（缺 `hypothesis`/`torch`；0 失败）。本机无 `node`/`npm`、无 ROS 2 Humble / `colcon`、无 Linux `handsdk` wheel 与实体手，**M1 实体、M2 安装闭环与 M6 整机验收仍待目标主机与真机执行**。
+- [移植计划](docs/integrations/GAIAHAND20_INTEGRATION_PLAN.md) · [接入记录与工作单](docs/integrations/gaiahand20.md) · [实施与验收日志（2026-12-29）](docs/integrations/GAIAHAND20_IMPLEMENTATION_2026-12-29.md)
+
 ## 2026-12-29 — 外部设备接入规范、SDK 与入口文档源码对齐同步
 
 - **对齐 2026-11-16 ~ 2026-12-27 公共层与设备包演进（纯文档更新，基线 `5d5f914`）**：

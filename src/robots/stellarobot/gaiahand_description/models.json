@@ -1,0 +1,42 @@
+[
+  {
+    "model_id": "gaiahand20_left",
+    "path": "urdf/gaiahand20_left.urdf",
+    "format": "urdf",
+    "side": "left",
+    "sha256": "f00941c04179bafc08e2a9f979a90c694762c569ffe3334902a764dc26d3221b",
+    "plugins": [
+      "morla.stellarobot.gaiahand20@1.0.0"
+    ]
+  },
+  {
+    "model_id": "gaiahand20_left",
+    "path": "mjcf/gaiahand20_left.xml",
+    "format": "mjcf",
+    "side": "left",
+    "sha256": "a47e3d8ae13af87c90156e711f995921b7459c3f8ae7355feafeb883afe934ca",
+    "plugins": [
+      "morla.stellarobot.gaiahand20@1.0.0"
+    ]
+  },
+  {
+    "model_id": "gaiahand20_right",
+    "path": "urdf/gaiahand20_right.urdf",
+    "format": "urdf",
+    "side": "right",
+    "sha256": "247112830d2ea5e88b32411decc8c852f21f3e3ecce1b07571492f712c74c329",
+    "plugins": [
+      "morla.stellarobot.gaiahand20@1.0.0"
+    ]
+  },
+  {
+    "model_id": "gaiahand20_right",
+    "path": "mjcf/gaiahand20_right.xml",
+    "format": "mjcf",
+    "side": "right",
+    "sha256": "978a79315b343b8de4759dbb86d6f01daf3a3c5c3a16cd9e22af9a37ad24389b",
+    "plugins": [
+      "morla.stellarobot.gaiahand20@1.0.0"
+    ]
+  }
+]

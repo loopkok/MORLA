@@ -34,7 +34,7 @@ jobs:
           packages=(astral_description cr5_description nero_description morla_wuji_description
                     xhand_description xnero_workstation_description fr3_description
                     mmk2_description robot_description morla_astral_robot morla_nero_robot
-                    morla_wuji_hand morla_xhand_hand)
+                    morla_wuji_hand morla_xhand_hand gaiahand_description morla_gaiahand_driver)
           export PYTHONPATH="$PWD/src/common/morla_core:$PWD/src/common/morla_runtime${PYTHONPATH:+:$PYTHONPATH}"
           for layout in regular symlink; do
             (
@@ -47,12 +47,18 @@ jobs:
               colcon build --base-paths src --build-base "/tmp/build-$layout" --install-base "/tmp/install-$layout" \
                 --packages-select "${packages[@]}" "${args[@]}"
               source "/tmp/install-$layout/setup.bash"
+              test -f "$(ros2 pkg prefix --share morla_gaiahand_driver)/config/descriptors.json"
+              test -f "$(ros2 pkg prefix --share gaiahand_description)/models.json"
+              ros2 run morla_gaiahand_driver gaiahand_audit --help
               python3 src/robot_description/scripts/check_assets.py "${check[@]}"
               python3 -m morla_runtime.cli --models | python3 -c '
           import json, sys
           result = json.load(sys.stdin)
           assert not result["diagnostics"], result["diagnostics"]
           assert len(result["models"]) >= 33
+          assert {(m["side"], m["format"]) for m in result["models"] if m["package"] == "gaiahand_description"} == {
+              (side, fmt) for side in ("left", "right") for fmt in ("urdf", "mjcf")
+          }
           print(len(result["models"]), "models discovered")
           '
             )

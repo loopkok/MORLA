@@ -1,0 +1,49 @@
+assembly_version: 1
+assembly_id: gaiahand20_dual_sim
+revision: 1
+instances:
+  left_hand:
+    plugin: morla.stellarobot.gaiahand20
+    version: 1.0.0
+    backend: sim
+    parameters:
+      side: left
+  right_hand:
+    plugin: morla.stellarobot.gaiahand20
+    version: 1.0.0
+    backend: sim
+    parameters:
+      side: right
+capture:
+  state:
+  - left_hand.position
+  - right_hand.position
+  action:
+  - left_hand.position_target
+  - right_hand.position_target
+  sensors: []
+  dataset_fps: 30
+  action_source: command
+  hold_frames: 0
+  max_gap_ms: 100
+mounts:
+- parent: world
+  child: left_hand.base
+  transform:
+  - 0
+  - 0.15
+  - 0
+  - 0
+  - 0
+  - 0
+  - 1
+- parent: world
+  child: right_hand.base
+  transform:
+  - 0
+  - -0.15
+  - 0
+  - 0
+  - 0
+  - 0
+  - 1

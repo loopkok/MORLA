@@ -1,0 +1,1083 @@
+[
+  {
+    "descriptor_version": 1,
+    "api_version": "1.0",
+    "plugin_id": "morla.stellarobot.gaiahand20",
+    "plugin_version": "1.0.0",
+    "kind": "actuator",
+    "ports": {
+      "position": {
+        "direction": "output",
+        "semantic": "joint_state",
+        "dim": 16,
+        "unit": "rad",
+        "codec": "numeric",
+        "dtype": "float64"
+      },
+      "velocity": {
+        "direction": "output",
+        "semantic": "joint_velocity",
+        "dim": 16,
+        "unit": "rad/s",
+        "codec": "numeric",
+        "dtype": "float64"
+      },
+      "position_target": {
+        "direction": "input",
+        "semantic": "joint_targets",
+        "dim": 16,
+        "unit": "rad",
+        "codec": "numeric",
+        "dtype": "float64"
+      },
+      "joint_target": {
+        "direction": "input",
+        "semantic": "joint_targets",
+        "dim": 16,
+        "unit": "rad",
+        "codec": "numeric",
+        "dtype": "float64"
+      },
+      "motor_telemetry": {
+        "direction": "output",
+        "semantic": "numeric",
+        "dim": 16,
+        "unit": "degC",
+        "codec": "numeric",
+        "dtype": "float32",
+        "sample_fields": {
+          "temp": {
+            "dtype": "float32",
+            "shape": [
+              16
+            ],
+            "unit": "degC"
+          },
+          "bus_voltage": {
+            "dtype": "float32",
+            "shape": [
+              16
+            ],
+            "unit": "V"
+          },
+          "online": {
+            "dtype": "bool",
+            "shape": [
+              16
+            ]
+          },
+          "fsm_state": {
+            "dtype": "int16",
+            "shape": [
+              16
+            ]
+          }
+        }
+      }
+    },
+    "port_roles": {
+      "feedback": "position",
+      "command": "position_target",
+      "sensors": [
+        "motor_telemetry"
+      ]
+    },
+    "command_modes": [
+      "position"
+    ],
+    "backend_variants": {
+      "fake": {
+        "available": true,
+        "validation_level": "protocol"
+      },
+      "sim": {
+        "available": true,
+        "validation_level": "kinematics_collision_unverified"
+      },
+      "real": {
+        "available": true,
+        "requires": [
+          "hand",
+          "serial"
+        ],
+        "python_modules": [
+          "hand",
+          "serial"
+        ],
+        "validation_level": "read_only_motion_blocked"
+      }
+    },
+    "resources": {
+      "session_family": "morla.stellarobot.gaiahand20",
+      "sharing": "exclusive",
+      "serial_by_id_parameter": "port",
+      "stop_policy": "read_only_no_control"
+    },
+    "operations": {
+      "prepare": {
+        "moves": false
+      },
+      "enable": {
+        "moves": false
+      },
+      "stop": {
+        "moves": false
+      },
+      "home": {
+        "moves": true,
+        "scope": "component"
+      }
+    },
+    "geometry": {
+      "frames": [
+        "base",
+        "flange",
+        "mount"
+      ],
+      "calibration_required": true,
+      "collision_verified": false,
+      "kinematics": {
+        "package": "gaiahand_description",
+        "path": "urdf/gaiahand20_{side}.urdf"
+      },
+      "simulation": {
+        "package": "gaiahand_description",
+        "path": "mjcf/gaiahand20_{side}.xml",
+        "root_body": "{side}_base_link",
+        "flange_body": "{side}_base_link"
+      }
+    },
+    "joint_variants": {
+      "left": [
+        {
+          "name": "thumb_joint_1",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            -0.7,
+            0.7
+          ],
+          "lower": -0.7,
+          "upper": 0.7,
+          "urdf_name": "left_thumb_joint_1",
+          "mjcf_name": "left_thumb_joint_1",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_left.urdf (hardware unverified)"
+        },
+        {
+          "name": "thumb_joint_2",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            -1.0,
+            1.5
+          ],
+          "lower": -1.0,
+          "upper": 1.5,
+          "urdf_name": "left_thumb_joint_2",
+          "mjcf_name": "left_thumb_joint_2",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_left.urdf (hardware unverified)"
+        },
+        {
+          "name": "thumb_joint_3",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            0.0,
+            1.5
+          ],
+          "lower": 0.0,
+          "upper": 1.5,
+          "urdf_name": "left_thumb_joint_3",
+          "mjcf_name": "left_thumb_joint_3",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_left.urdf (hardware unverified)"
+        },
+        {
+          "name": "thumb_joint_4",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            0.0,
+            1.5
+          ],
+          "lower": 0.0,
+          "upper": 1.5,
+          "urdf_name": "left_thumb_joint_4",
+          "mjcf_name": "left_thumb_joint_4",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_left.urdf (hardware unverified)"
+        },
+        {
+          "name": "index_joint_1",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            -0.7,
+            0.34
+          ],
+          "lower": -0.7,
+          "upper": 0.34,
+          "urdf_name": "left_index_joint_1",
+          "mjcf_name": "left_index_joint_1",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_left.urdf (hardware unverified)"
+        },
+        {
+          "name": "index_joint_2",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            0.0,
+            1.5
+          ],
+          "lower": 0.0,
+          "upper": 1.5,
+          "urdf_name": "left_index_joint_2",
+          "mjcf_name": "left_index_joint_2",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_left.urdf (hardware unverified)"
+        },
+        {
+          "name": "index_joint_3",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            0.0,
+            1.5
+          ],
+          "lower": 0.0,
+          "upper": 1.5,
+          "urdf_name": "left_index_joint_3",
+          "mjcf_name": "left_index_joint_3",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_left.urdf (hardware unverified)"
+        },
+        {
+          "name": "middle_joint_1",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            -0.523,
+            0.523
+          ],
+          "lower": -0.523,
+          "upper": 0.523,
+          "urdf_name": "left_middle_joint_1",
+          "mjcf_name": "left_middle_joint_1",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_left.urdf (hardware unverified)"
+        },
+        {
+          "name": "middle_joint_2",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            0.0,
+            1.5
+          ],
+          "lower": 0.0,
+          "upper": 1.5,
+          "urdf_name": "left_middle_joint_2",
+          "mjcf_name": "left_middle_joint_2",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_left.urdf (hardware unverified)"
+        },
+        {
+          "name": "middle_joint_3",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            0.0,
+            1.5
+          ],
+          "lower": 0.0,
+          "upper": 1.5,
+          "urdf_name": "left_middle_joint_3",
+          "mjcf_name": "left_middle_joint_3",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_left.urdf (hardware unverified)"
+        },
+        {
+          "name": "ring_joint_1",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            -0.349,
+            0.61
+          ],
+          "lower": -0.349,
+          "upper": 0.61,
+          "urdf_name": "left_ring_joint_1",
+          "mjcf_name": "left_ring_joint_1",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_left.urdf (hardware unverified)"
+        },
+        {
+          "name": "ring_joint_2",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            0.0,
+            1.5
+          ],
+          "lower": 0.0,
+          "upper": 1.5,
+          "urdf_name": "left_ring_joint_2",
+          "mjcf_name": "left_ring_joint_2",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_left.urdf (hardware unverified)"
+        },
+        {
+          "name": "ring_joint_3",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            0.0,
+            1.5
+          ],
+          "lower": 0.0,
+          "upper": 1.5,
+          "urdf_name": "left_ring_joint_3",
+          "mjcf_name": "left_ring_joint_3",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_left.urdf (hardware unverified)"
+        },
+        {
+          "name": "little_joint_1",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            -0.698,
+            0.0
+          ],
+          "lower": -0.698,
+          "upper": 0.0,
+          "urdf_name": "left_little_joint_1",
+          "mjcf_name": "left_little_joint_1",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_left.urdf (hardware unverified)"
+        },
+        {
+          "name": "little_joint_2",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            0.0,
+            1.5
+          ],
+          "lower": 0.0,
+          "upper": 1.5,
+          "urdf_name": "left_little_joint_2",
+          "mjcf_name": "left_little_joint_2",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_left.urdf (hardware unverified)"
+        },
+        {
+          "name": "little_joint_3",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            0.0,
+            1.5
+          ],
+          "lower": 0.0,
+          "upper": 1.5,
+          "urdf_name": "left_little_joint_3",
+          "mjcf_name": "left_little_joint_3",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_left.urdf (hardware unverified)"
+        }
+      ],
+      "right": [
+        {
+          "name": "thumb_joint_1",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            -0.6981,
+            0.6981
+          ],
+          "lower": -0.6981,
+          "upper": 0.6981,
+          "urdf_name": "right_thumb_joint_1",
+          "mjcf_name": "right_thumb_joint_1",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+        },
+        {
+          "name": "thumb_joint_2",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            -1.0472,
+            1.5708
+          ],
+          "lower": -1.0472,
+          "upper": 1.5708,
+          "urdf_name": "right_thumb_joint_2",
+          "mjcf_name": "right_thumb_joint_2",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+        },
+        {
+          "name": "thumb_joint_3",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            0.0,
+            1.5708
+          ],
+          "lower": 0.0,
+          "upper": 1.5708,
+          "urdf_name": "right_thumb_joint_3",
+          "mjcf_name": "right_thumb_joint_3",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+        },
+        {
+          "name": "thumb_joint_4",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            0.0,
+            1.5708
+          ],
+          "lower": 0.0,
+          "upper": 1.5708,
+          "urdf_name": "right_thumb_joint_4",
+          "mjcf_name": "right_thumb_joint_4",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+        },
+        {
+          "name": "index_joint_1",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            -0.6981,
+            0.3491
+          ],
+          "lower": -0.6981,
+          "upper": 0.3491,
+          "urdf_name": "right_index_joint_1",
+          "mjcf_name": "right_index_joint_1",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+        },
+        {
+          "name": "index_joint_2",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            0.0,
+            1.5708
+          ],
+          "lower": 0.0,
+          "upper": 1.5708,
+          "urdf_name": "right_index_joint_2",
+          "mjcf_name": "right_index_joint_2",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+        },
+        {
+          "name": "index_joint_3",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            0.0,
+            1.5708
+          ],
+          "lower": 0.0,
+          "upper": 1.5708,
+          "urdf_name": "right_index_joint_3",
+          "mjcf_name": "right_index_joint_3",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+        },
+        {
+          "name": "middle_joint_1",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            -0.5236,
+            0.5236
+          ],
+          "lower": -0.5236,
+          "upper": 0.5236,
+          "urdf_name": "right_middle_joint_1",
+          "mjcf_name": "right_middle_joint_1",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+        },
+        {
+          "name": "middle_joint_2",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            0.0,
+            1.5708
+          ],
+          "lower": 0.0,
+          "upper": 1.5708,
+          "urdf_name": "right_middle_joint_2",
+          "mjcf_name": "right_middle_joint_2",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+        },
+        {
+          "name": "middle_joint_3",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            0.0,
+            1.5708
+          ],
+          "lower": 0.0,
+          "upper": 1.5708,
+          "urdf_name": "right_middle_joint_3",
+          "mjcf_name": "right_middle_joint_3",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+        },
+        {
+          "name": "ring_joint_1",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            -0.3491,
+            0.6109
+          ],
+          "lower": -0.3491,
+          "upper": 0.6109,
+          "urdf_name": "right_ring_joint_1",
+          "mjcf_name": "right_ring_joint_1",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+        },
+        {
+          "name": "ring_joint_2",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            0.0,
+            1.5708
+          ],
+          "lower": 0.0,
+          "upper": 1.5708,
+          "urdf_name": "right_ring_joint_2",
+          "mjcf_name": "right_ring_joint_2",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+        },
+        {
+          "name": "ring_joint_3",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            0.0,
+            1.5708
+          ],
+          "lower": 0.0,
+          "upper": 1.5708,
+          "urdf_name": "right_ring_joint_3",
+          "mjcf_name": "right_ring_joint_3",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+        },
+        {
+          "name": "little_joint_1",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            0.0,
+            0.6981
+          ],
+          "lower": 0.0,
+          "upper": 0.6981,
+          "urdf_name": "right_little_joint_1",
+          "mjcf_name": "right_little_joint_1",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+        },
+        {
+          "name": "little_joint_2",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            0.0,
+            1.5708
+          ],
+          "lower": 0.0,
+          "upper": 1.5708,
+          "urdf_name": "right_little_joint_2",
+          "mjcf_name": "right_little_joint_2",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+        },
+        {
+          "name": "little_joint_3",
+          "unit": "rad",
+          "type": "revolute",
+          "limits": [
+            0.0,
+            1.5708
+          ],
+          "lower": 0.0,
+          "upper": 1.5708,
+          "urdf_name": "right_little_joint_3",
+          "mjcf_name": "right_little_joint_3",
+          "max_velocity": 2,
+          "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+        }
+      ]
+    },
+    "configuration_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "side": {
+          "type": "string",
+          "enum": [
+            "left",
+            "right"
+          ]
+        },
+        "connection_mode": {
+          "type": "string",
+          "enum": [
+            "serial",
+            "slcan"
+          ]
+        },
+        "port": {
+          "type": "string"
+        },
+        "baudrate": {
+          "type": "integer",
+          "enum": [
+            230400,
+            500000,
+            921600
+          ]
+        },
+        "has_main_board": {
+          "type": "boolean"
+        },
+        "slcan_tty_baudrate": {
+          "type": "integer",
+          "minimum": 9600
+        },
+        "slcan_arbitration_bitrate": {
+          "type": "integer",
+          "minimum": 125000
+        },
+        "slcan_data_bitrate": {
+          "type": "integer",
+          "minimum": 500000
+        },
+        "smooth_level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "move_speed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 2.0
+        },
+        "rate_hz": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "max_joint_step_rad": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.5
+        },
+        "motor_status_timeout_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.4
+        },
+        "max_sample_age_ms": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 500
+        },
+        "initial_positions": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 16,
+          "maxItems": 16
+        },
+        "retarget_backend": {
+          "type": "string",
+          "enum": [
+            "dexpilot"
+          ]
+        },
+        "input_basis": {
+          "type": "array",
+          "minItems": 9,
+          "maxItems": 9,
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "defaults": {
+      "side": "right",
+      "connection_mode": "serial",
+      "baudrate": 921600,
+      "has_main_board": true,
+      "smooth_level": 3,
+      "move_speed": 0.8,
+      "rate_hz": 50,
+      "max_joint_step_rad": 0.15,
+      "retarget_backend": "dexpilot",
+      "max_sample_age_ms": 500,
+      "motor_status_timeout_s": 0.1,
+      "slcan_tty_baudrate": 115200,
+      "slcan_arbitration_bitrate": 1000000,
+      "slcan_data_bitrate": 2000000
+    },
+    "web": {
+      "label": "GaiaHand 20 灵巧手",
+      "connection_fields": [
+        "connection_mode",
+        "port",
+        "baudrate",
+        "has_main_board",
+        "slcan_tty_baudrate",
+        "slcan_arbitration_bitrate",
+        "slcan_data_bitrate"
+      ],
+      "field_backends": {
+        "initial_positions": [
+          "fake",
+          "sim"
+        ]
+      },
+      "field_conditions": {
+        "baudrate": {
+          "connection_mode": [
+            "serial"
+          ]
+        },
+        "slcan_tty_baudrate": {
+          "connection_mode": [
+            "slcan"
+          ]
+        },
+        "slcan_arbitration_bitrate": {
+          "connection_mode": [
+            "slcan"
+          ]
+        },
+        "slcan_data_bitrate": {
+          "connection_mode": [
+            "slcan"
+          ]
+        }
+      },
+      "preferred_controllers": {
+        "hand_landmarks": "morla.stellarobot.gaiahand20.retarget"
+      },
+      "templates": [
+        {
+          "id": "gaiahand-dual-fake",
+          "title": "GaiaHand 20 双手（Fake）",
+          "package": "morla_gaiahand_driver",
+          "path": "config/assembly.dual.fake.yaml"
+        },
+        {
+          "id": "gaiahand-dual-quest-fake",
+          "title": "Quest + GaiaHand 20 双手（Fake）",
+          "package": "morla_gaiahand_driver",
+          "path": "config/assembly.dual.quest.fake.yaml"
+        }
+      ]
+    },
+    "joints": [
+      {
+        "name": "thumb_joint_1",
+        "unit": "rad",
+        "type": "revolute",
+        "limits": [
+          -0.6981,
+          0.6981
+        ],
+        "lower": -0.6981,
+        "upper": 0.6981,
+        "urdf_name": "right_thumb_joint_1",
+        "mjcf_name": "right_thumb_joint_1",
+        "max_velocity": 2,
+        "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+      },
+      {
+        "name": "thumb_joint_2",
+        "unit": "rad",
+        "type": "revolute",
+        "limits": [
+          -1.0472,
+          1.5708
+        ],
+        "lower": -1.0472,
+        "upper": 1.5708,
+        "urdf_name": "right_thumb_joint_2",
+        "mjcf_name": "right_thumb_joint_2",
+        "max_velocity": 2,
+        "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+      },
+      {
+        "name": "thumb_joint_3",
+        "unit": "rad",
+        "type": "revolute",
+        "limits": [
+          0.0,
+          1.5708
+        ],
+        "lower": 0.0,
+        "upper": 1.5708,
+        "urdf_name": "right_thumb_joint_3",
+        "mjcf_name": "right_thumb_joint_3",
+        "max_velocity": 2,
+        "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+      },
+      {
+        "name": "thumb_joint_4",
+        "unit": "rad",
+        "type": "revolute",
+        "limits": [
+          0.0,
+          1.5708
+        ],
+        "lower": 0.0,
+        "upper": 1.5708,
+        "urdf_name": "right_thumb_joint_4",
+        "mjcf_name": "right_thumb_joint_4",
+        "max_velocity": 2,
+        "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+      },
+      {
+        "name": "index_joint_1",
+        "unit": "rad",
+        "type": "revolute",
+        "limits": [
+          -0.6981,
+          0.3491
+        ],
+        "lower": -0.6981,
+        "upper": 0.3491,
+        "urdf_name": "right_index_joint_1",
+        "mjcf_name": "right_index_joint_1",
+        "max_velocity": 2,
+        "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+      },
+      {
+        "name": "index_joint_2",
+        "unit": "rad",
+        "type": "revolute",
+        "limits": [
+          0.0,
+          1.5708
+        ],
+        "lower": 0.0,
+        "upper": 1.5708,
+        "urdf_name": "right_index_joint_2",
+        "mjcf_name": "right_index_joint_2",
+        "max_velocity": 2,
+        "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+      },
+      {
+        "name": "index_joint_3",
+        "unit": "rad",
+        "type": "revolute",
+        "limits": [
+          0.0,
+          1.5708
+        ],
+        "lower": 0.0,
+        "upper": 1.5708,
+        "urdf_name": "right_index_joint_3",
+        "mjcf_name": "right_index_joint_3",
+        "max_velocity": 2,
+        "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+      },
+      {
+        "name": "middle_joint_1",
+        "unit": "rad",
+        "type": "revolute",
+        "limits": [
+          -0.5236,
+          0.5236
+        ],
+        "lower": -0.5236,
+        "upper": 0.5236,
+        "urdf_name": "right_middle_joint_1",
+        "mjcf_name": "right_middle_joint_1",
+        "max_velocity": 2,
+        "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+      },
+      {
+        "name": "middle_joint_2",
+        "unit": "rad",
+        "type": "revolute",
+        "limits": [
+          0.0,
+          1.5708
+        ],
+        "lower": 0.0,
+        "upper": 1.5708,
+        "urdf_name": "right_middle_joint_2",
+        "mjcf_name": "right_middle_joint_2",
+        "max_velocity": 2,
+        "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+      },
+      {
+        "name": "middle_joint_3",
+        "unit": "rad",
+        "type": "revolute",
+        "limits": [
+          0.0,
+          1.5708
+        ],
+        "lower": 0.0,
+        "upper": 1.5708,
+        "urdf_name": "right_middle_joint_3",
+        "mjcf_name": "right_middle_joint_3",
+        "max_velocity": 2,
+        "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+      },
+      {
+        "name": "ring_joint_1",
+        "unit": "rad",
+        "type": "revolute",
+        "limits": [
+          -0.3491,
+          0.6109
+        ],
+        "lower": -0.3491,
+        "upper": 0.6109,
+        "urdf_name": "right_ring_joint_1",
+        "mjcf_name": "right_ring_joint_1",
+        "max_velocity": 2,
+        "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+      },
+      {
+        "name": "ring_joint_2",
+        "unit": "rad",
+        "type": "revolute",
+        "limits": [
+          0.0,
+          1.5708
+        ],
+        "lower": 0.0,
+        "upper": 1.5708,
+        "urdf_name": "right_ring_joint_2",
+        "mjcf_name": "right_ring_joint_2",
+        "max_velocity": 2,
+        "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+      },
+      {
+        "name": "ring_joint_3",
+        "unit": "rad",
+        "type": "revolute",
+        "limits": [
+          0.0,
+          1.5708
+        ],
+        "lower": 0.0,
+        "upper": 1.5708,
+        "urdf_name": "right_ring_joint_3",
+        "mjcf_name": "right_ring_joint_3",
+        "max_velocity": 2,
+        "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+      },
+      {
+        "name": "little_joint_1",
+        "unit": "rad",
+        "type": "revolute",
+        "limits": [
+          0.0,
+          0.6981
+        ],
+        "lower": 0.0,
+        "upper": 0.6981,
+        "urdf_name": "right_little_joint_1",
+        "mjcf_name": "right_little_joint_1",
+        "max_velocity": 2,
+        "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+      },
+      {
+        "name": "little_joint_2",
+        "unit": "rad",
+        "type": "revolute",
+        "limits": [
+          0.0,
+          1.5708
+        ],
+        "lower": 0.0,
+        "upper": 1.5708,
+        "urdf_name": "right_little_joint_2",
+        "mjcf_name": "right_little_joint_2",
+        "max_velocity": 2,
+        "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+      },
+      {
+        "name": "little_joint_3",
+        "unit": "rad",
+        "type": "revolute",
+        "limits": [
+          0.0,
+          1.5708
+        ],
+        "lower": 0.0,
+        "upper": 1.5708,
+        "urdf_name": "right_little_joint_3",
+        "mjcf_name": "right_little_joint_3",
+        "max_velocity": 2,
+        "limit_source": "gaiahand20_right.urdf (hardware unverified)"
+      }
+    ]
+  },
+  {
+    "descriptor_version": 1,
+    "api_version": "1.0",
+    "plugin_id": "morla.stellarobot.gaiahand20.retarget",
+    "plugin_version": "1.0.0",
+    "kind": "controller",
+    "ports": {},
+    "controller_types": {
+      "inputs": [
+        "hand_landmarks"
+      ],
+      "outputs": [
+        "joint_targets"
+      ],
+      "target_plugins": [
+        "morla.stellarobot.gaiahand20"
+      ]
+    },
+    "backend_variants": {
+      "fake": {
+        "available": true
+      },
+      "sim": {
+        "available": true
+      },
+      "real": {
+        "available": true
+      }
+    },
+    "web": {
+      "label": "GaiaHand 20 手势重定向"
+    }
+  }
+]

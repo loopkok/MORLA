@@ -86,6 +86,20 @@ class MujocoDeviceSession:
                 self.data.qpos[qpos] = initial
             self.data.ctrl[controls] = self.data.qpos[qpos]
             self.targets[key] = self.data.qpos[qpos].copy()
+        # mj_forward alone does not enforce equality constraints during
+        # kinematic playback. Mirror position polynomials for passive joints.
+        controlled = {q for item in self.indices.values() for q in item['qpos']}
+        self.followers = []
+        for i in range(self.model.neq):
+            if self.model.eq_type[i] != mujoco.mjtEq.mjEQ_JOINT or not self.data.eq_active[i]:
+                continue
+            child, parent = self.model.eq_obj1id[i], self.model.eq_obj2id[i]
+            if parent < 0:
+                continue
+            dst, src = self.model.jnt_qposadr[[child, parent]]
+            if dst not in controlled and src in controlled:
+                self.followers.append((dst, src, self.model.eq_data[i, :5]))
+        self._update_followers()
         self.cameras = [row for row in self.runtime.instances.values()
                         if row.get('backend') == 'sim' and row.get('kind') == 'sensor'
                         and image_ports(row)]
@@ -104,6 +118,11 @@ class MujocoDeviceSession:
         if self.cameras:
             self.render_thread = threading.Thread(target=self._render, name='morla-mujoco-render', daemon=True)
             self.render_thread.start()
+
+    def _update_followers(self):
+        for dst, src, coefficients in self.followers:
+            delta = self.data.qpos[src] - self.model.qpos0[src]
+            self.data.qpos[dst] = self.model.qpos0[dst] + self.np.polynomial.polynomial.polyval(delta, coefficients)
 
     def _snapshot(self):
         now = self.runtime.clock()
@@ -142,6 +161,7 @@ class MujocoDeviceSession:
                     if self.mode == 'kinematic':
                         for key, indices in self.indices.items():
                             self.data.qpos[indices['qpos']] = self.targets[key]
+                        self._update_followers()
                         self.data.qvel[:] = 0
                         self.data.time += period
                         self.mujoco.mj_forward(self.model, self.data)

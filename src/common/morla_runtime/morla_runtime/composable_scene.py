@@ -109,6 +109,16 @@ def build_scene(resolved,output=None,timestep=0.002):
         prefix=iid+'__';names={n.get('name') for n in source.iter() if n.get('name')}
         selected={n.get('name') for n in body.iter() if n.get('name')}
         source_joints=[n.get('name') for n in body.iter('joint')]
+        # Only unactuated followers of retained, active joint equalities
+        # can be omitted from a component's command contract.
+        if len(source_joints) > len(instance['joints']):
+            driven = {a.get('joint') for a in source.findall('actuator/*')}
+            followers = {e.get('joint1'): e.get('joint2') for e in source.findall('equality/joint')
+                         if e.get('active', 'true') == 'true' and e.get('joint2') in source_joints
+                         and e.get('joint1') in source_joints and e.get('joint1') not in driven}
+            if any(parent in followers for parent in followers.values()):
+                raise ValueError('Joint equality follower must reference an active joint')
+            source_joints = [name for name in source_joints if name not in followers]
         for asset in _clone_assets(source,path,prefix):assets.append(asset)
         _prefix_tree(body,prefix,names)
         wrapper=ET.Element('body',{'name':prefix+'mount'});wrapper.append(body);world.append(wrapper);wrappers[iid]=wrapper

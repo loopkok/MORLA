@@ -88,6 +88,22 @@ def compile_system(assembly, deployment=None, registry=None):
         resource=binding.get('resource_key',str(device_id) if device_id else 'fake:'+iid)
         resources=binding.get('resources',[resource])
         if not isinstance(resources,list) or any(not isinstance(r,str) or not r for r in resources): raise CompilationError('resources must be nonempty strings',iid)
+        # Web defaults to device_id. Explicit deployments may already use
+        # serial:<basename>. Both must claim the same physical lock.
+        port_field = descriptor.get('resources', {}).get('serial_by_id_parameter')
+        if backend == 'real' and port_field:
+            port = parameters.get(port_field)
+            if not isinstance(port, str) or not re.fullmatch(r'/dev/serial/by-id/[^/]+', port):
+                raise CompilationError('expected a stable by-id serial port', iid)
+            basename = port.rsplit('/', 1)[1]
+            canonical = 'serial:' + basename
+            if resource == basename:
+                resource = canonical
+            resources = [canonical if key == basename else key for key in resources]
+            if resource != canonical:
+                raise CompilationError('serial resource must match the by-id basename', iid)
+            if canonical not in resources:
+                resources.append(canonical)
         for resource_key in resources:
             previous=locks.get(resource_key)
             if previous and previous!=sid: raise CompilationError('exclusive device resource collision: '+resource_key,iid,code='RESOURCE_CONFLICT')
@@ -105,6 +121,11 @@ def compile_system(assembly, deployment=None, registry=None):
         if descriptor['backend_variants'][backend].get('requires'): diagnostics.append({'error_code':'BACKEND_DEPENDENCIES_UNCHECKED','path':'/instances/'+iid,'severity':'info','message':'Implementation registered; runtime preflight must verify '+', '.join(descriptor['backend_variants'][backend]['requires']),'instances':[iid]})
         if not available: diagnostics.append({'error_code':'BACKEND_UNAVAILABLE','path':'/instances/'+iid,'severity':'warning','message':backend+' backend is not installed/validated','instances':[iid]})
         instances[iid]={'instance_id':iid,'plugin_id':plugin,'plugin_version':descriptor['plugin_version'],'kind':descriptor['kind'],'backend':backend,'namespace':namespace,'role':row.get('role'),'parameters':parameters,'ports':descriptor['ports'],'joints':descriptor.get('joints',[]),'session_id':sid,'resources':resources,'command_modes':descriptor.get('command_modes',[]),'geometry':descriptor.get('geometry',{}),'operations':descriptor.get('operations',{}),'backend_available':available,'stop_policy':descriptor.get('resources',{}).get('stop_policy','unsupported')}
+        modules = descriptor['backend_variants'][backend].get('python_modules')
+        if modules:
+            if not isinstance(modules, list) or not all(isinstance(m, str) and m.isidentifier() for m in modules):
+                raise CompilationError('expected top-level Python module names', iid)
+            instances[iid]['python_modules'] = list(modules)
         if 'port_roles' in descriptor:
             instances[iid]['port_roles'] = descriptor['port_roles']
         distribution = catalog.distribution(plugin, descriptor['plugin_version'])
