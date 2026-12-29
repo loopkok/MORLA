@@ -385,7 +385,7 @@ FR3 本轮六维状态 1183 条、六维动作 2450 条，说明两类流写入�
 
 ## 7. 从“这次接通”到“方便别人移植”，框架还应改进什么
 
-以下保留最初的改进建议。第 1 项已于 2026-11-06 落实，同时完成共享仿真资源声明和后端目标能力校验；其余事项仍需独立设计，不能视为本次已完成。具体范围见 [改造规范](PLUGIN_DRIVEN_PORTING.md)。
+以下保留最初的改进建议。第 1 项已于 2026-11-06 落实（[改造规范](PLUGIN_DRIVEN_PORTING.md)）；2026-11-18（`8a01053`）进一步落地标准 Python wheel 发现/诊断、`port_roles`/`sample_fields` 与外部插件 CI 验收（[外部组件实施日志](../architecture_refactor/EXTERNAL_COMPONENT_IMPLEMENTATION_2026-11-18.md)），2026-12-17（`de4870c`）完成各机器人独立描述包与 `morla_models` 统一索引（[描述资产统一日志](../architecture_refactor/ROBOT_DESCRIPTION_IMPLEMENTATION_2026-12-17.md)）；其余事项仍需独立设计，不能视为本次已完成。
 
 1. **优先去掉 Web 品牌白名单和散落的预设登记。** 设备包应能声明显示名、可用 controller/kinematics 能力、模板及默认绑定；Web 根据已安装能力发现，不再每加一台机械臂就修改前后端多个列表。只靠 ports 语义还不够，需要证明存在对应 provider。
 2. **提供统一的“插件安装自检”。** 同时验证 ROS 包类型、静态描述、Adapter 实际类、kinematics、安装资源和编译示例；明确指出 fake 是否回退，发现阶段是否导入 SDK。它比仅检查 catalog 更接近成员需要的成功标准。

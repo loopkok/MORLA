@@ -42,6 +42,7 @@ factory context 的字段如下：
 - `session_id`：本次会话唯一身份。
 - `clock`：返回 host monotonic 纳秒的函数；deadline/TTL 使用它。
 - `resource_root`、`lane_fd`：runtime 已持有的主机资源锁上下文。
+- `diagnostics`、`trace_feedback`：可选公共诊断回调，用于记录组件自定义诊断事件与反馈追踪。
 - `shared_device_sessions`：当前装配内共享物理会话对象缓存；由同一 trusted 组件族协调使用。
 - `instances`：本会话全部已解析实例的 detached mapping，用于共享物理设备的具名作用范围和单次连接。第三方 adapter 可忽略。
 - `device_session`：编译快照中该实例对应的 DeviceSession 描述；包含 session_id、device_id、resources、部署参数及逻辑实例列表。
@@ -63,11 +64,13 @@ prepare() -> bool | dict
 activate() -> bool | dict
 submit(target: dict) -> dict
 stop() -> bool | dict
+# 可选：软暂停（disarm/控制权交接时优先调用，保持使能与最后目标，未实现时退回 stop()）
+release() -> bool | dict
 ```
 
-公共网关校验完整 CommandEnvelope 后，`submit` 收到单个 target，键为 `component_id / names / values / mode / units`。`activate` 没有 permit 参数；授权只由公共 runtime 生成并校验。不要在 adapter 内另造一个接收任意公开 ROS target 的写入口。
+公共网关校验急停锁存与组件归属后，`submit` 收到单个 target，键为 `component_id / names / values / mode / units`（当前网关不再统一拦截旧 session/token/epoch/TTL 或关节单位/位置范围，名称、单位、有限值与限位由 controller/adapter 自行检查）。`activate` 没有 permit 参数；授权只由公共 runtime 生成并校验。不要在 adapter 内另造一个接收任意公开 ROS target 的写入口。
 
-读取能力提供 `read(now_ns: int) -> dict`；可选操作能力提供 `operate(operation: str) -> bool | dict`，只允许 descriptor 声明的动作。操作幂等、取消状态、超时由 runtime 管理；不可中断 SDK 必须有独立停止/设备 watchdog 证据。
+读取能力提供 `read(now_ns: int) -> dict`；可选操作能力提供 `operate(operation: str) -> bool | dict`，只允许 descriptor 声明的动作；停止 RPC 慢于默认 1 s 预算的执行器可声明可选属性 `stop_wait_s` 延长停止等待。操作幂等、取消状态、超时由 runtime 管理；不可中断 SDK 必须有独立停止/设备 watchdog 证据。
 
 `health` 至少返回 `ready / sample_ns / source / measured / synthetic`；actuator 返回具名顺序对应的 `values`。read 返回 `ports[port_id]`，样本含 `values` 或 JPEG `data`、源时间/有效性/来源。`fake` 不能标 measured；缓存 command echo 不能标实际反馈。传感器与图像原 payload 通过专用流落盘。
 
@@ -85,17 +88,20 @@ stop() -> bool | dict
 
 独立运行：`python -m morla_core.plugins.conformance assembly.yaml --instance custom_arm --exercise-fake`。CLI 拒绝任何包含非 fake 后端的装配，使用 runtime 申请资源锁后只加载该装配选中的已安装 adapter；不从 Assembly 解析代码路径。
 
-必测负例：重复命令/旧 session/旧 epoch/过期 TTL、缺关节/错单位/非有限值、资源重复占用、断连停止、非预期作用范围、SDK 阻塞、部分写失败与旧 writer 旁路。新真实部署必须有 feedback、stop/watchdog、安装/工具/载荷和选中关节作用范围记录。
+必测负例：急停锁存期间提交、重复或装配外组件、部分写失败、reset 后未激活即提交、缺关节/错单位/非有限值、资源重复占用、断连停止、软暂停（`release`）与硬停（`stop`）边界、非预期作用范围、SDK 阻塞与旧 writer 旁路。（旧 session/token/epoch、重复序号与过期 TTL 的网关拒绝门禁已移除，不再作为当前网关必测拒绝项，见 [设备接入指南 §11.2](../device_integration_guide.md)。）新真实部署必须有 feedback、stop/watchdog、安装/工具/载荷和选中关节作用范围记录。
 
-## 五、控制器与重定向
+## 五、控制器、重定向与仿真/模型扩展
 
-安装的控制器通过 `morla.controllers` entrypoint 注册；name 是 descriptor 的 controller plugin ID。factory `factory(context: dict) -> callable`，callable 签名 `(value, measured, dt, parameters) -> ordered targets`，有内部滤波时提供 `reset()`。`install_controller_plugin` 仅加载所选 name；静态 descriptor 的 controller_types 定义源/目标能力。
+安装的控制器通过 `morla.controllers` entrypoint 注册；name 是 descriptor 的 controller plugin ID。factory `factory(context: dict) -> callable`，callable 签名 `(value, measured, dt, parameters) -> ordered targets`，有内部滤波时提供 `reset()`，有状态控制器另可提供 `reanchor(value, measured, parameters) -> {'acknowledged': True}`。可选依赖探针通过同名 `morla.controller_dependencies` entrypoint 注册（源码态未安装时也支持包根目录 `controller_entry_points.json`）。`install_controller_plugin` 仅加载所选 name；静态 descriptor 的 `controller_types` 定义源/目标能力。
 
-`install_retargeting(registry,instance)` 注册已有 XHand/Wuji 映射：XHand 复用原 Quest→MANO preprocess、DexPilot YAML、具名关节重排和左右 index-bend 规则；Wuji 复用 official 或 DexPilot 后端。输入必须是完整 21×3（或明确 63 元素）有限骨架，输出完整 12/20 个具名关节，不通过复制标量假造手型。可选依赖或安装模型缺失时 preflight 明确 unavailable；stub 数学回归不等同真实手 SDK 已验收。
+既有 XHand/Wuji 重定向已下沉至各自设备包（`morla_xhand_hand`、`morla_wuji_hand`），通过上述 `morla.controllers` 与 `morla.controller_dependencies` 注册；`install_retargeting(registry, instance)` 保留为按手部实例查找唯一重定向桥的兼容入口。其中 XHand 除原 DexPilot 外已支持 `geort` 与 `causal_geort` 后端；输入必须是完整 21×3（或明确 63 元素）有限骨架，输出完整 12/20 个具名关节，不通过复制标量假造手型。可选依赖或安装模型缺失时 preflight 明确 unavailable；stub 数学回归不等同真实手 SDK 已验收。
+
+- **独立描述包模型目录**：ROS 描述包通过 `ament_index` 的 `morla_models` 注册 `models.json`（含 `model_id`、`format`、`path`、`sha256`/`side`/`plugins`），由 `morla-runtime --models` 汇总；wheel 插件则在 descriptor 的 `geometry.simulation` / `geometry.kinematics` 声明包内相对路径。
+- **整机耦合仿真场景**：移动底盘或复杂传动可在 descriptor 声明 `geometry.simulation.provider`，并在 `morla.simulation_scenes` 注册同名工厂 `factory(runtime) -> {instance_id: adapter}`；普通固定机械臂/末端直接使用公共 `morla_runtime.composable_scene`。
 
 ## 六、编译与数据身份
 
-`compile_system(assembly,deployment=None,registry=None)` 纯逻辑返回 detached JSON snapshot，不启动设备。`verify_resolved(snapshot,registry=None)` 校验快照 hash 与 trusted catalog 重新编译结果。运行/采集使用同一快照；旧数据通过显式 `to_v3` 转换保留来源版本/hash。
+`compile_system(assembly,deployment=None,registry=None)` 纯逻辑返回 detached JSON snapshot，不启动设备；已安装外部 wheel 插件（含 `plugin_distribution`）声明 `configuration_schema` 时会在编译阶段执行 `jsonschema` 参数校验。`verify_resolved(snapshot,registry=None)` 仍作为独立校验函数保留，用于跨信任边界核对快照 hash 与 trusted catalog 重新编译结果；注意当前 `RuntimeSession` 加载快照时不会自动调用 `verify_resolved`（详见 `src/common/morla_runtime/README.md`）。运行/采集使用同一快照；旧数据通过显式 `to_v3` 转换保留来源版本/hash。
 
 Schema v3 独立保存 state/action 布局、任意相机数据键、raw auxiliary 与 sensor_specs。修改输入而模型特征不变时，feature_contract_hash 保持；几何/标定内容变化更新 geometry_hash；输入映射另有 input_mapping_hash。相机模型槽位映射、归一化、feature 名称/单位/语义都必须通过学习握手。
 
@@ -117,7 +123,7 @@ controller 的 `reset()` 必须隔离迟到的异步结果；持有线程的 con
 InputFrame.synthetic用于明确fake源，InputIngressAdapter保留标量与向量端口的来源时间；录制按钮边沿另存事件。scalar_map可连接一维joint_targets并可用max_velocity（目标单位/秒）限速，多关节不允许标量误连。已有不传max_velocity的映射行为保持。
 
 
-## 七、统一路径补充（2026-10-30）
+## 八、统一路径补充（2026-10-30）
 
 原生设备启动桥已迁入 src/robots/native/morla_native_bridge，采用正常 morla.adapters 工厂注册；部署旧原生设备需安装该包。公共 Runtime 不再根据品牌生成驱动计划。自定义插件无须修改此包。
 

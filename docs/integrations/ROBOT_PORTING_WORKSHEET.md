@@ -43,10 +43,11 @@
 
 - [ ] package.xml 通过解析，colcon 识别为 ros.ament_python 或相应 ROS 包类型。
 - [ ] setup.py / setup.cfg 安装 console scripts、描述、配置、launch 和许可资源。
-- [ ] ament 包标记、morla_components 清单及清单引用路径一致。
-- [ ] descriptor 的 ports/joints/backends/schema/defaults 与实现一致。
+- [ ] ament 包标记、`morla_components` 清单及清单引用路径一致；若以独立 Python wheel 发布，则 `morla_plugin.json`、`package-data` 与分发归属匹配。
+- [ ] 若包含独立描述包，`models.json` 已通过 `morla_models` 注册，`morla-runtime --models` 可查且 0 诊断错误。
+- [ ] descriptor 的 ports/`port_roles`/`sample_fields`/joints/backends/schema/defaults 与实现一致（含 `web.per_device_work_position` 等可选声明）。
 - [ ] 已声明的 fake/real adapter entry points 能加载，且没有同 ID/version 重复注册。
-- [ ] 若支持公共笛卡尔控制，kinematics entry point 能加载。
+- [ ] 若支持公共笛卡尔控制，kinematics entry point 能加载；需要公共控制器按拍限步时已在绑定显式写 `step_cap: true`（默认关闭）。
 - [ ] 发现和 compile 不导入 SDK、不探测实体设备。
 - [ ] 确认实际 Adapter 类，没有把通用 fake 回退误认为自定义插件成功。
 - [ ] 普通安装后脱离源码 cwd 仍能发现模块和资源。

@@ -1,12 +1,14 @@
 # MORLA 设备移植与接入指南
 
+2026-12-29 同步（源码基线 `5d5f914`）：对齐 11–12 月四项公共层演进——`CartesianController.step_cap` 恢复按绑定显式开启（[MMK2 公共层审计](integrations/MMK2_SHARED_LAYER_AUDIT_2026-11-16.md)）、外部独立 Wheel 与 `port_roles`/`sample_fields` 结构化采集（[外部组件实施日志](architecture_refactor/EXTERNAL_COMPONENT_IMPLEMENTATION_2026-11-18.md)）、Web 诊断默认摘要模式（[Web 诊断变更](integrations/CHANGE_LOG_WEB_DIAGNOSTICS_2026-11-18.md)）、以及独立描述包 `morla_models` 与重定向下沉各机器人包（[描述资产统一日志](architecture_refactor/ROBOT_DESCRIPTION_IMPLEMENTATION_2026-12-17.md)）。
+
 2026-11-10：新增 [MMK2 原生 SDK / ROS 2 / Web 驱动接入](integrations/MMK2_SDK_DRIVER.md)，默认只读，实体与 ROS/DDS 待现场验收。
 
-FR3 当前 SDK 已在本地切换为 V2.1.5 / Robot V3.8.5（20003 + 20004），详见 [SDK 迁移说明](integrations/FR3_SDK_2_1_5_MIGRATION.md)。本轮尚未同步主机。
+FR3 当前 SDK 已切换为 V2.1.5 / Robot V3.8.5（20003 + 20004，支持 V3.8.25-QX 960 字节反馈帧），详见 [SDK 迁移说明](integrations/FR3_SDK_2_1_5_MIGRATION.md)；实体机械臂验收仍以现场部署记录为准。
 
 2026-11-06 更新：Web 预设、表单、控制器兼容性/默认值和共享仿真资源改为 descriptor 驱动，参见 [接入声明规范](integrations/PLUGIN_DRIVEN_PORTING.md)。新机器人无需修改前后端品牌列表；实际工厂、模型和现场标定仍须验收。
 
-> 当前接线基线：2026-10-30 统一组件工作区（起点 c1896c6）。最新变更与验收见 [实现记录](architecture_refactor/UNIFIED_IMPLEMENTATION.md)。本文面向机械臂、夹爪、灵巧手、VR、手套、手柄、手机、外骨骼、相机和传感器接入。
+> 当前接线基线：2026-12-27 工作区（`5d5f914`，统一组合起点 `c1896c6`）。阶段演进与验收见 [统一实现记录](architecture_refactor/UNIFIED_IMPLEMENTATION.md)、[外部插件实施](architecture_refactor/EXTERNAL_COMPONENT_IMPLEMENTATION_2026-11-18.md) 与 [描述资产统一](architecture_refactor/ROBOT_DESCRIPTION_IMPLEMENTATION_2026-12-17.md)。本文面向机械臂、夹爪、灵巧手、VR、手套、手柄、手机、外骨骼、相机和传感器接入。
 >
 > 本文规定接入工作及交付要求，不授予任何设备“已通过实机验收”的状态。后续开发应先核对本文与当时源码；存在差异时，以实际接口、测试和部署证据为依据，同时更新本文。文中的“必须”是接入要求，不表示当前程序已自动检查所有要求。
 
@@ -51,15 +53,15 @@ MORLA 的核心是把设备能力、物理安装、控制权、输入意图和�
 
 职责落点：
 
-- `morla_core`：静态目录、装配编译、具名关节、坐标及数据契约；配置与契约的强制校验已随重构删除（只保留编译产物），不应为了发现设备而 import 厂商 SDK。
-- `morla_runtime`：生命周期、资源占用、控制权、命令校验、停止、设备后端；提供唯一的运动写入边界。
+- `morla_core`：静态目录、装配编译、具名关节、坐标及数据契约；旧版通用验证门禁已简化，但仍校验结构/端口/控制器兼容性、Quest 3D `input_basis_id`/`input_rotation`、锚定标量 `output_range`，以及外部 wheel 插件声明的 `configuration_schema`；不应为了发现设备而 import 厂商 SDK。
+- `morla_runtime`：生命周期、资源占用、控制权、命令校验、停止、设备后端与公共 MuJoCo 单场景构建（`morla_runtime/composable_scene.py`）；提供唯一的运动写入边界。
 - `morla_input`：设备协议接收、标准化、输入来源/序号/时效；不决定机器人关节怎么动。
-- `morla_teleop`：将输入意图映射成目标关节；处理增量锚点、IK、手部重定向。
+- `morla_teleop`：将输入意图映射成目标关节；处理增量锚点、IK 与插件化手部重定向加载。
 - `morla_data_collect`：按冻结契约录制和处理数据，不解析每一家厂商的私有报文。
 - `morla_learning`、`morla_policy_inference`：特征/几何/归一化握手、模型桥、推理和回放。
 - `morla_web_manager`：编译保存、会话操作、输入接线、采集、策略与交互；实际写入仍交给 runtime。
 - `morla_operator_control`：现有脚踏、语音、手柄按钮的离散操作路由，主要连接旧 Profile 控制/采集链。
-- `src/robot_description`：URDF/MJCF、安装 frame、模型资源、单场景装配。
+- 独立机器人描述包（如 `fr3_description`、`cr5_description`、`astral_description`、`nero_description`、`xhand_description`、`morla_wuji_description`、`mmk2_description`）：持有各自 URDF/MJCF/网格并通过 `morla_models`（`models.json`）注册；`src/robot_description` 保留历史 `package://robot_description/` 兼容视图、冻结清单检查与 `composable_scene.py` 转发入口。
 
 主要源码：[compiler.py](../src/common/morla_core/morla_core/composition/compiler.py)、[session.py](../src/common/morla_runtime/morla_runtime/session.py)、[composable_service.py](../src/common/morla_web_manager/morla_web_manager/composable_service.py)。
 
@@ -229,12 +231,12 @@ src/robots/<vendor>/morla_<device>/       # 执行器；输入/传感器也可�
 必须落实：
 
 1. `descriptor_version: 1`、当前 `api_version`、唯一稳定 `plugin_id`、精确 `major.minor.patch`。
-2. `kind`、输出/输入端口、关节列表、`command_modes`、限位来源；sensor/input 不需要伪造 joints。
+2. `kind`、输出/输入端口、可选 `port_roles`（`feedback`/`command`/`preview`/`images`/`sensors`）与 `sample_fields`、关节列表、`command_modes`、限位来源；sensor/input 不需要伪造 joints。
 3. `backend_variants` 分别声明 fake/sim/real 的 available、依赖和验证等级。存在 factory 不等于 real 已验收。
 4. `resources` 的 session_family/sharing/stop_policy；`operations` 的 moves 与 scope。
 5. `geometry` 的 frame/模型映射及标定需求；不同左右手可使用 `joint_variants`。
-6. `configuration_schema` 和 defaults：支持什么参数就明确声明，推荐拒绝未知参数；单位、范围、默认值有说明。
-7. `source`、`validation_artifacts` 和版本记录。更改关节语义/顺序、坐标、单位、停止行为后更新版本和验收。
+6. `configuration_schema` 和 defaults：支持什么参数就明确声明，推荐 `additionalProperties: false` 拒绝未知参数（已安装外部 wheel 插件会在编译阶段由 `jsonschema` 校验合并后的参数）；单位、范围、默认值有说明。
+7. `web` 声明显示名、字段/连接字段/条件显隐、模板、默认绑定及可选 `per_device_work_position`；`source`、`validation_artifacts` 和版本记录。更改关节语义/顺序、坐标、单位、停止行为后更新版本和验收。
 
 静态发现有两种方式：
 
@@ -264,12 +266,14 @@ adapter.prepare() -> bool | dict
 adapter.activate() -> bool | dict
 adapter.submit(target: dict) -> dict
 adapter.stop() -> bool | dict
+# 可选：软暂停（保持使能与最后目标，用于 disarm/交接；未实现时退回 stop()）
+adapter.release() -> bool | dict
 
 # 可选；只实现 descriptor 声明的操作
 adapter.operate(operation: str) -> bool | dict
 ```
 
-factory context 含 `session_id, clock, resource_root, lane_fd, shared_device_sessions, device_session`。后续 `configure` 收到的是 `{'session_id': ..., 'instance': instance_snapshot}`，不是同一份 factory context。共享连接及 clock 要在 factory 中妥善保留。
+factory context 含 `session_id, clock, instances, resource_root, lane_fd, diagnostics, trace_feedback, shared_device_sessions, device_session`。后续 `configure` 收到的是 `{'session_id': ..., 'instance': instance_snapshot}`，不是同一份 factory context。共享连接、clock 与诊断回调要在 factory 中妥善保留。
 
 执行器 health/read 示例形状（值和时间来自实际缓存，不能照抄为固定常量）：
 
@@ -295,7 +299,7 @@ target = {
 }
 ```
 
-没有测得速度就不要输出假的 velocity；异步多端口须分别保留采样时间。当前组合采集主要读取顶层 `sample_ns` 与端口 `received_ns`，仅写端口 `sample_ns` 不足以证明它会被用于时效判断。
+没有测得速度就不要输出假的 velocity；异步多端口须分别保留采样时间。当前组合采集按端口 `received_ns` → 端口 `sample_ns` → 顶层 `sample_ns` 的顺序判定时效；声明 `sample_fields` 的传感器端口在 `read().ports[port_id].fields` 返回同名结构化字段，并可由组合采集直接落盘为 HDF5（`named_fields_v1`）。
 
 `deployment_verified`、`watchdog_verified` 及同类验证声明现在只是记录字段，不再参与编译或 activate 门禁。它们仍应如实记录现场证据，但设为 true 不会放开任何检查，设为 false 也不会阻止运行；不能把字段值当作已验证事实。
 
@@ -305,7 +309,7 @@ target = {
 - `submit` 快速校验、入队或派发，返回明确 `accepted`；失败返回 False/`accepted:false` 或抛错，不能默认成功。
 - prepare/activate 失败使用明确 False 或异常；当前运行时不会把任意 `{'ok': false}` 都识别成失败。成功语义应有测试覆盖。
 - `completed:false` 表示只完成派发、仍有待确认项；真实激活不能拿“已发送使能”冒充已经确认使能。
-- `stop` 有界、可重复、可确认；`close` 释放线程、进程、SDK 和总线。清理不确定时不得宣称资源已释放。
+- `stop` 有界、可重复、可确认；`disarm`/交接时会优先调用可选 `release()` 实现软暂停（保持使能与最后目标，避免重力下坠），`estop`/`stop`/`reset`/故障补偿始终调用 `stop()`。停止 RPC 超过默认 1 s 预算的适配器可声明 `stop_wait_s` 延长等待；`close` 释放线程、进程、SDK 和总线，清理不确定时不得宣称资源已释放。
 - 同板停止只有确实覆盖整板时才能标 `device_scoped_stop=True`，否则每个选中逻辑组件均需处理。
 
 参考 [设备插件 native_ros.py](../src/robots/native/morla_native_bridge/morla_native_bridge/native_ros.py)、[process_executor.py](../src/common/morla_runtime/morla_runtime/process_executor.py)、[cameras.py](../src/common/morla_runtime/morla_runtime/cameras.py)。既有原生桥已下沉 morla_native_bridge 包，通过注册 adapter 工厂加载；新品牌提供自己的工厂，无需修改公共 Runtime。descriptor 本身不能替代 SDK/驱动实现。
@@ -332,12 +336,12 @@ CLI 见 [conformance.py](../src/common/morla_core/morla_core/plugins/conformance
 
 当前 `solver_for()` 按已安装的 `morla.kinematics` entry point 选择 provider；FR3 即通过此方式复用公共控制器，并非只有 Nero/Astral 的内置分支。新机械臂也可提供自己的受信 controller 插件；若复用 `CartesianController`，solver 至少实现 `sync_state(q)`、`fk(q)`、`solve(T_target)`，并保证种子、FK、IK 的关节顺序/单位与 canonical 一致。详见 [kinematics.py](../src/common/morla_teleop/morla_teleop/kinematics.py)。
 
-**绑定参数必须真的被 controller 读取，一次解完整位姿的 solver 必须按拍限幅。** 2026-11-10 发现 MMK2 的 Quest 绑定声明了 `max_joint_step: 0.02`、`max_joint_velocity: 0.2`，但公共 `morla.cartesian_delta_ik` 从未读取这两个值——FR3/CR5 用自己的 controller 消费它们，公共 controller 只是把整个目标转交 solver，于是“模板里配了限幅，运行时没有任何限幅”，MMK2 的整位姿 DLS 能在单拍把腕部关节跳到另一个分支（实测单拍 1.5 rad）。现在公共 controller 在 solver 返回后调用 `joint_step_cap()`，把命令夹到 `min(max_joint_step, max_joint_velocity·dt)`，并在报告里给出 `max_joint_step_rad` / `joint_step_clamped`。移植时按以下几条自查：
+**绑定参数必须真的被 controller 读取，一次解完整位姿的 solver 须按需显式开启按拍限幅。** 2026-11-10 发现 MMK2 的 Quest 绑定声明了 `max_joint_step: 0.02`、`max_joint_velocity: 0.2`，但公共 `morla.cartesian_delta_ik` 当时未读取这两个值，导致 MMK2 整位姿 DLS 在单拍把腕部关节跳到另一个分支（实测单拍 1.5 rad）。公共 `CartesianController` 随后引入 `joint_step_cap()`；但在 2026-11-16 公共层审计（`781f2f2`，见 [MMK2 公共层审计](integrations/MMK2_SHARED_LAYER_AUDIT_2026-11-16.md)）中，为避免静默改变早已声明 `max_joint_step` 的既有 Astral/Nero 预设，`step_cap` 默认恢复为 **`False`**：`max_joint_step`/`max_joint_velocity` **声明即校验**（非法值报错），只有构造传入 `step_cap=True` 或绑定参数显式写 **`step_cap: true`**（非布尔值拒绝）时才把命令夹到 `min(max_joint_step, max_joint_velocity·dt)`，并在报告里给出 `max_joint_step_rad` / `joint_step_clamped`。移植时按以下几条自查：
 
-- 新增的每个 binding 参数都要能用 `grep` 找到唯一消费者。没有消费者就删掉，或在 controller 里实现；留在模板里等于谎报已生效。同期清理的 `morla.scalar_map` 上的 `max_velocity`（[epg.fake.yaml](../src/common/morla_vader5_input/config/epg.fake.yaml)）属于前者。
+- 新增的每个 binding 参数都要能用 `grep` 找到唯一消费者；需要公共控制器截断时必须同时显式配置 `step_cap: true`。没有消费者就删掉，或在 controller 里实现；留在模板里等于谎报已生效。同期清理的 `morla.scalar_map` 上的 `max_velocity`（[epg.fake.yaml](../src/common/morla_vader5_input/config/epg.fake.yaml)）属于前者。
 - 只在 solver 内部限制单次迭代步长（例如“每次 ±0.1 rad”）不够：一次 `solve()` 可以迭代几十次，终点照样能跨分支。限幅必须作用在最终返回的关节向量上。
 - 限幅是安全下限，不是手感参数。持续出现 `joint_step_clamped` 说明目标不可达或 `position_scale` 过大，应修目标或增益，不能靠放宽限幅掩盖。
-- 如果自己的 controller 已经在出口按 `max_joint_velocity·dt` 裁剪命令（FR3/CR5 的异步 controller 就是），构造 `CartesianController` 时传 `step_cap=False`。同一条命令被裁两次会把实际速率砍半：内层种子是上一拍已裁过的命令，CR5 的集成种子回归用例复现为 0.28 而不是 0.3。
+- 如果自己的 controller 已经在出口按 `max_joint_velocity·dt` 裁剪命令（FR3/CR5/MMK2 的包装 controller 就是），构造 `CartesianController` 时保持默认或显式传 `step_cap=False`。同一条命令被裁两次会把实际速率砍半：内层种子是上一拍已裁过的命令，CR5 的集成种子回归用例复现为 0.28 而不是 0.3。
 - 只有记录意义的字段（`calibration_verified` 等）要在模板注释里写明“不构成运行门禁”，避免被当成已校验。
 
 **求解器在关节限位处要返回可行命令，不要返回 `None`。** 迭代到某个位姿容差、每轮硬夹关节范围、超时返回空的 solver，在腕部贴限位时残差不再下降，只会空转到超时，controller 丢弃该拍，操作员看到的是冻结（MMK2 整机仿真实测最长 1.86 s）。贴限位是遥操作的正常状态，正确回答是“保持当前关节并说明压力”，CR5/FR3/MMK2 实机的微分 solver 都这么做：每拍一次带阻尼的 DLS、把需求吸收在 `position_lead_*` 之内、alpha 回溯找能降低代价的步长、没有候选就保持并报告 `limit_pressure_rad`。
@@ -370,15 +374,15 @@ MORLA 的笛卡尔遥操采用相对位移：首次有效输入将人手位姿�
 - 重定向链：输入拓扑与局部坐标 → 人手标定/预处理 → 重定向算法 → 完整具名关节目标。
 - 传感链：触觉、温度、接触、力等独立采样和有效掩码；不要默认拼进模型动作向量。
 
-已有 XHand 为 12 关节、Wuji 为 20 关节，现有重定向接受完整有限的 `21×3` 或明确展平的 63 元素输入。新的手不应复制这些维度，也不应复制 XHand 右手 `index_bend_sign` 等设备专用修正。
+已有 XHand 为 12 关节、Wuji 为 20 关节，两者的重定向控制器已于 2026-12-17（`de4870c`）下沉至各自设备包（`morla_xhand_hand` / `morla_wuji_hand`），通过 `morla.controllers` 与 `morla.controller_dependencies` 注册；公共 [retargeting.py](../src/common/morla_teleop/morla_teleop/retargeting.py) 负责插件加载、依赖预检及兼容入口。现有重定向接受完整有限的 `21×3` 或明确展平的 63 元素输入（其中 XHand 已支持 `dexpilot`、`geort` 与 `causal_geort` 后端，并由 `outputs_hardware_index_bend` 标记避免右手二次符号翻转）。新的手不应复制这些维度，也不应复制 XHand 右手 `index_bend_sign` 等设备专用修正。
 
 必须记录 21 点的索引语义、指序、腕局部/世界系、长度单位、人手尺度及左右手；“恰好 21 点”不等于拓扑相同。厂商只提供弯曲度时，可选择显式关节映射 controller，不能复制标量伪造完整骨架。算法若生成估计骨架，应标 estimated，并单独验证。
 
-重定向 controller 输出 descriptor 中的完整 canonical 顺序，不包含未声明关节。滤波/上一帧优化状态必须在 reset 清除。检查张手、握拳、对指、外展、左右镜像、掉点、重连和触觉有效性。参考 [retargeting.py](../src/common/morla_teleop/morla_teleop/retargeting.py)。
+重定向 controller 输出 descriptor 中的完整 canonical 顺序，不包含未声明关节。滤波/上一帧优化状态（含因果时序网络状态）必须在 reset 清除。检查张手、握拳、对指、外展、左右镜像、掉点、重连和触觉有效性。参考 [retargeting.py](../src/common/morla_teleop/morla_teleop/retargeting.py) 与 [morla_xhand_hand](../src/robots/xhand/morla_xhand_hand/morla_xhand_hand/retargeting.py)。
 
 ### 5.4 仿真接入
 
-新机器人仅放入 URDF/MJCF 不会自动加入组合仿真。需要在 descriptor 的 `geometry.simulation` 声明包资源、根子树和末端，并提供关节 `mjcf_name`。通用 [composable_scene.py](../src/robot_description/scripts/composable_scene.py) 读取这些声明，无需新增品牌分支；复杂传动可另提供经过隔离验证的仿真后端。完整配置见 [插件声明驱动规范](integrations/PLUGIN_DRIVEN_PORTING.md)。
+新机器人仅放入 URDF/MJCF 不会自动加入组合仿真。需要在 descriptor 的 `geometry.simulation` 声明包资源、根子树和末端，并提供关节 `mjcf_name`。通用 [composable_scene.py](../src/common/morla_runtime/morla_runtime/composable_scene.py)（原 `src/robot_description/scripts/composable_scene.py` 保留转发入口）读取这些声明，无需新增品牌分支；移动底盘、混合控制或复杂传动可声明 `geometry.simulation.provider` 并通过 `morla.simulation_scenes` 注册整机耦合仿真场景工厂（参考 MMK2）。完整配置见 [插件声明驱动规范](integrations/PLUGIN_DRIVEN_PORTING.md)。
 
 要求：canonical→MJCF 的 `mjcf_name` 一一对应；模型 actuator/sensor 的名称及控制单位正确；装配 mount 有实际变换；多设备进入同一场景而非各跑独立世界。惯量、碰撞、重力、接触和夹爪 mimic/tendon 关系分别验证。
 
@@ -529,7 +533,7 @@ axes 允许命名 `x,y,z,roll,pitch,yaw`，值范围 `[-1,1]`；scalar 同样是
 - `morla.camera.ros_image`：订阅显式 image_topic；原始 Image 当前只接受 `rgb8/bgr8/mono8`，CompressedImage 只接受 JPEG/JPG。
 - `morla.camera`：通过 camera_backend 选 ros_image 或 uvc。
 
-外部厂商相机如果能通过受控驱动发布上述格式，可以复用 ROS image Adapter；否则提供专用相机 Adapter。厂商驱动进程的启动、身份检查、重连和退出也必须交付。
+外部厂商相机如果能通过受控驱动发布上述格式，可以复用 ROS image Adapter；否则提供专用相机 Adapter，并可在 descriptor 的 `port_roles.preview` / `port_roles.images` 声明自定义单路或多路图像端口名（Web 预览支持 `?port=<端口名>`，原默认入口读取第一个可预览端口）。厂商驱动进程的启动、身份检查、重连和退出也必须交付。
 
 当前 RGB 采集不依赖浏览器预览。预览正常不能证明 recorder 正常；关掉预览后仍必须稳定采样。相机读取、压缩和队列必须有界，慢消费者应丢旧帧并报告，不能拖住控制线程。
 
@@ -571,7 +575,7 @@ UVC 当前 `source_ns` 取主机完成 read 后的 monotonic，不能称为曝�
 - 数字开关/接近传感器：bool、事件边沿、去抖、采样时间、断线状态；“没收到”不等于 False。
 - 编码器：计数转角度/位移比例、零点、环绕与多圈；掉电后绝对位置是否仍可信。
 
-参考 [codecs.py](../src/common/morla_data_collect/morla_data_collect/codecs.py) 的 numeric/tensor_sensor 和 `sensor_fields()`。复杂多字段传感器可通过 recorder.append_sensor 写入，但当前 Web capture_tick 只自动组装 `values + 标量 valid`；需要扩展采集宿主才能保存温度/协方差/逐点 mask 等额外字段。
+参考 [codecs.py](../src/common/morla_data_collect/morla_data_collect/codecs.py) 的 numeric/tensor_sensor 和 `sensor_fields()`。固定形状的多字段传感器（如压力阵列加温度、或显式声明的逐点掩码）可在端口 descriptor 声明 `sample_fields`（编译自动标记 `codec: named_fields_v1`），并在 `read().ports[port_id].fields` 返回同名字段；当前组合 Web `capture_tick` 已支持将其直接按字段、类型、形状与单位写入 HDF5（标量 `valid` 可省略并继承端口有效性）。未声明 `sample_fields` 的传感器继续沿用 `values + 标量 valid` 路径。
 
 ### 8.2 脚踏和离散操作入口
 
@@ -769,9 +773,13 @@ metadata:
 ```bash
 bash scripts/test_composable.sh --layer pure
 bash scripts/test_composable.sh --layer fake
+bash scripts/test_composable.sh --layer external
+bash scripts/test_composable.sh --layer web
 bash scripts/test_composable.sh --layer learning
 # 有 MuJoCo/模型/渲染条件时
 bash scripts/test_composable.sh --layer sim
+# 校验已发现模型目录（URDF/MJCF）
+python3 -m morla_runtime.cli --models
 # 在对应 ROS Humble 环境，使用项目构建/ROS 验证脚本
 bash scripts/build.sh --mode symlink
 bash scripts/test_ros.sh
@@ -788,13 +796,13 @@ bash scripts/test_ros.sh
 1. **输入与执行器工厂分工。** 组合 Web 仍用 InputIngressAdapter 接收标准帧，输入扩展使用 morla.ros_inputs 和可选 morla.processes，不用 morla.adapters 替换监听器。无 Web ControlHost 走同一 BindingEngine。
 2. **输入进程已支持托管。** connect_inputs 使用 ProcessSupervisor，Quest/QuestRight、SDL gamepad/Xbox、Vader 已注册工厂。fake Quest/SDL 不启动实体采集；真实输入＋fake 机器人须将输入单独绑定为 real 并提供 device_id。其他厂商需交付自己的桥/进程工厂；旧话题或 source_namespace 不会凭元数据自动重映射。
 3. **元数据参数不保证生效。** 当前旧SDL GamepadAdapter分支默认deadzone=0.08，兼容归一化器仍使用默认阈值；新 SDL 进程工厂已将实例 deadzone/device_name 传给采集节点，两个阈值与最终参数须分别核验；Vader插件使用自己冻结的输入参数传入公共归一化器；BindingController 默认 250 ms；CR5 VR 接入时已将 binding.max_age_ms 接入组合宿主。runtime 默认反馈新鲜度为 500 ms，不能假定端口 max_age_ms 自动改变它。按现场需求补接并做参数生效测试，不直接修改冻结 snapshot 绕过校验。
-4. **插件预检仅提供元数据结论。** CR5/LoopHand 接入时已补充外部 real adapter entry point 检查，不再把直接 TCP/串口插件一律按内置 ROS 品牌处理；该分支仍不加载插件、不验证设备或其全部依赖，报告 dependencies_unchecked。输入 descriptor 的 real available 也不能当作完整输入可用性判断。安装后应验证实际加载、依赖和设备反馈，更不能靠改 backend=fake 绕过。
+4. **插件预检仅提供元数据结论。** 外部插件（含通过 wheel 安装的 `plugin_distribution` 与直连 TCP/串口设备）预检会检查已安装的 adapter entry point、声明的仿真模型/场景 provider 引用，但不加载插件代码、不探测实体设备，报告 `dependencies_unchecked`。输入 descriptor 的 real available 也不能当作完整输入可用性判断。安装后应验证实际加载、依赖和设备反馈，更不能靠改 backend=fake 绕过。
 5. **资源声明与实际锁需核验。** 编译器检查 resources 列表；当前 RuntimeSession.start 主要按 DeviceSession.resource_key 获取设备锁，并持有独占 host lane。一个插件涉及多个物理资源时要核实实际覆盖，不能只写 resources 列表就宣称全部锁住。主机锁也不能替代远端控制器/其他主机的访问协调。
-6. **IK 与仿真分开接入。** IK 支持 morla.kinematics 工厂或 adapter 提供对象；Nero/Astral/CR5 已注册。设备描述符可声明 MJCF 所在的资源包、包内路径、根坐标系和关节映射。安装 URDF 后仍需分别声明求解器与仿真能力。
+6. **IK 与仿真分开接入。** IK 支持 `morla.kinematics` 工厂或 adapter 提供对象；Nero/Astral/CR5/FR3/MMK2 已注册。设备描述符可声明 MJCF 所在的资源包、包内路径、根坐标系和关节映射（独立描述包另通过 `morla_models` 注册 `models.json`），整机耦合仿真可声明 `geometry.simulation.provider` 并注册 `morla.simulation_scenes`。安装 URDF 后仍需分别声明求解器与仿真能力。
 7. **安装图不自动生成全部控制参数。** geometry_hash、mounts、calibrations 会冻结，但 IK 参数推导和现场验证仍需完成。七/十六元素数据通过编译不等于安装物理正确。
-8. **通用力控/触觉闭环尚未完成。** 组合宿主发 position，编译器 capture action 主要生成 absolute_position/closure_ratio，当前回退后的网关不统一执行关节单位/位置范围校验，设备 adapter 的实际检查须分别记录。新增模式应贯穿完整链路，不能只增加 command_modes。
+8. **通用力控/触觉闭环尚未完成。** 组合宿主发 position，编译器 capture action 主要生成 absolute_position/closure_ratio（以及速度端口的 `velocity`，但公共策略执行器尚不支持速度动作），当前回退后的网关不统一执行关节单位/位置范围校验，设备 adapter 的实际检查须分别记录。新增模式应贯穿完整链路，不能只增加 command_modes。
 9. **同步与控制组仍有限。** 当前编译只支持 best_effort 和 stop_group；runtime 只有一份主要 lease，故障停止可能覆盖整会话执行器。当前回退后不再按 health 过期自动执行 group-stop；capture 的 required 标志不能当成运行时故障隔离策略。不能宣称多独立操作者并行控制或严格跨设备同步；控制组与部分失效实际作用域需要验收。
-10. **复杂数据元数据未全面贯通。** 相机源时间、输入 frame/source time、复杂传感器多字段/逐通道 mask、requested/authorized 标签均需逐路径检查。Web capture 按 dataset_fps 轮询 latest cache，高频采样若要原速保存，需要单独有界采样写入链，不能把 1 kHz 传感器误称为已 1 kHz 录制。
+10. **部分复杂数据元数据未全面贯通。** 固定形状多字段传感器已可通过 `sample_fields`（`named_fields_v1`）贯通至 HDF5，但相机源时间（如 ROS header stamp 完整透传）、输入 frame/source time、变长流（点云/事件流）与 `requested`/`authorized` 动作标签仍需逐路径检查。Web capture 按 dataset_fps 轮询 latest cache，高频采样若要原速保存，需要单独有界采样写入链，不能把 1 kHz 传感器误称为已 1 kHz 录制。
 11. **操作事件仍需新旧桥接。** 现有 pedal/router 不是组合 runtime 的默认操作源。旧 pause/resume/discard 与新采集 API 不能未经设计直接对照；详见第 8.3 节。
 12. **真实部署与模型验收未由重构软件回归证明。** ROS 构建、实体设备、训练/模型、长稳及最终发布门禁以证据为准；特别保留 Astral gripper 回显限制。
 
@@ -804,7 +812,7 @@ bash scripts/test_ros.sh
 
 目标主机编译、安装、ROS fake与逐设备真机验收按[主机测试手册](testing/host_build_and_hardware_acceptance.md)执行，使用[报告模板](testing/host_acceptance_report_template.md)留证；该手册区分当前已验证与待执行范围，不代替本指南的接入接口要求。
 
-已按本指南独立接入：[Vader 5 Pro输入](integrations/vader5.md)、[Jodell EPG50-060](integrations/epg50_060.md)、[CR5](integrations/cr5.md)、[Aero Hand Open](integrations/loophand.md)；CR5 另有 [右手柄/右手 VR 链路](integrations/cr5_vr.md)，使用独立 URDF / Pinocchio 本地 IK，纯本体资源位于独立的 cr5_description；软件已接通、实机待验收；[组合示例](../examples/cr5_loophand/README.md) 只引用两包的组件。验收记录保留当前真实手只读及停止/watchdog 限制。
+已按本指南独立接入：[Vader 5 Pro 输入](integrations/vader5.md)、[Jodell EPG50-060](integrations/epg50_060.md)、[CR5](integrations/cr5.md)（含 [右手柄/右手 VR 链路](integrations/cr5_vr.md)）、[Aero Hand Open](integrations/loophand.md)（与 CR5 的 [组合示例](../examples/cr5_loophand/README.md) 仅引用两包组件）、[FAIRINO FR3](integrations/fr3.md)（含 [移植教程](integrations/FR3_PORTING_TUTORIAL.md) 与 [独立仿真](integrations/FR3_SIMULATION.md)）、[AIRBOT MMK2](integrations/MMK2_SDK_DRIVER.md)（含 [整机仿真](integrations/MMK2_SIMULATION.md)）；独立 Python wheel 四设备参考样例见 [examples/external_components](../examples/external_components/README.md)。各设备实机验收状态与只读/停止/watchdog 限制均以对应接入记录为准。
 
 建议每台/类新设备在 `docs/integrations/<device>.md` 留下以下记录；该目录是建议交付位置，按实际项目组织创建。
 
@@ -874,9 +882,11 @@ morla-runtime --models --model-package cr5_description --model-id cr5_arm
 
 本文不改变设备运行逻辑；没有连接实机、执行 ROS 构建或证明真实模型效果。
 
-## 公共运行诊断补充（2026-11-02）
+2026-12-29 根据当前 `5d5f914` 源码再次核对：同步 `CartesianController.step_cap` 默认关闭（`781f2f2`）、外部 wheel 参数 schema 校验与 `sample_fields` / `port_roles` 多路相机采集（`8a01053`）、Web 诊断默认摘要模式与 `cadence_probe` 默认关闭（`87e87f2` / `781f2f2`）、`adapter.release()` 与 `stop_wait_s`、以及独立描述包 `morla_models` / `morla_runtime.composable_scene` / 下沉手部重定向（`de4870c`–`9dd1cd3`）。本次仅做文档对齐，不改变任何设备验收结论。
 
-按公共 Runtime / BindingEngine 接入的设备自动获得按次运行诊断日志，不依赖 recorder，也不应在各品牌驱动复制一套基础日志。Adapter 可选使用上下文 `diagnostics` / `trace_feedback`，控制插件可选提供 `diagnostics()` / `last_report`；异步插件通过 `set_trace_context` 与 `set_diagnostic_sink` 保留实际输入关联并上报完成结果。基础契约、示例参数与采样/丢弃边界见 [公共遥操诊断日志](integrations/COMMON_TELEOP_DIAGNOSTICS_2026-11-02.md)。接入验收应检查未开启采集时仍有输入、输出、回执和反馈，以及停止后的摘要；日志写入失败不得改变已有运动许可。
+## 公共运行诊断补充（2026-11-02，2026-11-18 更新）
+
+按公共 Runtime / BindingEngine 接入的设备自动获得按次运行诊断日志，不依赖 recorder，也不应在各品牌驱动复制一套基础日志。Adapter 可选使用上下文 `diagnostics` / `trace_feedback`，控制插件可选提供 `diagnostics()` / `last_report`；异步插件通过 `set_trace_context` 与 `set_diagnostic_sink` 保留实际输入关联并上报完成结果。自 2026-11-18（`87e87f2`）起，Web 新会话默认采用 `diagnostic_mode='summary'`（记录启停、控制权切换、故障与设备健康变化，跳过逐帧快照和成功回执），可在「会话与诊断 → 日志文件配置」按需切换为按秒采样、逐帧排障或关闭（直接 `RuntimeSession` 默认仍为 `full`）；详见 [公共遥操诊断日志](integrations/COMMON_TELEOP_DIAGNOSTICS_2026-11-02.md) 与 [Web 诊断变更](integrations/CHANGE_LOG_WEB_DIAGNOSTICS_2026-11-18.md)。另 `morla_core.cadence_probe` 默认关闭，仅在显式设置 `MORLA_CADENCE_PROBE=1` 时写入节拍统计。日志写入失败不得改变已有运动许可。
 
 ## 公共工作站操作输入补充（2026-11-02）
 

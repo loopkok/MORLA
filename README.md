@@ -2,13 +2,13 @@
 
 Robot-owned Web presets, controller capabilities, forms and shared simulation assets now use [declarative plugin metadata](docs/integrations/PLUGIN_DRIVEN_PORTING.md). Existing configurations need a newly compiled revision after this descriptor upgrade.
 
-## Current composable path — 2026-10-30 working tree
+## Current composable path — 2026-12-27 working tree
 
-The shared input → BindingEngine/ControlHost → actuator adapter path is implemented for configurable input, arm/dual-arm and end-effector composition. Native Nero/Astral/XHand/Wuji ROS bridges now install as `morla_native_bridge` plugins; device IK uses registered providers. Input processes use `auto` / `managed` / `external`, with per-side ports and shared process/session ownership. Legacy Profile/piano workflows remain separate compatibility paths.
+The shared input → BindingEngine/ControlHost → actuator adapter path is implemented for configurable input, arm/dual-arm, whole-body, and end-effector composition. Native Nero/Astral/XHand/Wuji ROS bridges install as `morla_native_bridge` plugins; device IK uses registered `morla.kinematics` providers; standalone third-party plugins install as standard Python wheels (`morla_plugin.json`) with `port_roles`, multi-port camera preview, and `sample_fields` HDF5 capture; and robot descriptors, hand retargeters, and URDF/MJCF assets live in each robot's own component/description packages (`morla_models` / `models.json`, 33 registered models queryable via `morla-runtime --models`, with the common MuJoCo scene builder in `morla_runtime/composable_scene.py`). Input processes use `auto` / `managed` / `external`, with per-side ports and shared process/session ownership. Legacy Profile/piano workflows remain separate compatibility paths.
 
-Start with the [composition examples](examples/unified_composition/README.md), [integration guide](docs/device_integration_guide.md), and [host tests U01–U08](docs/testing/host_build_and_hardware_acceptance.md). Current software evidence is pure **202 passed / 4 skipped**, fake **23 passed**, sim **7 passed**, TypeScript/Vite and Edge passed; these are local offline results, not new ROS/hardware acceptance. See [implementation status](docs/architecture_refactor/UNIFIED_IMPLEMENTATION.md) and [CHANGELOG](CHANGELOG.md).
+Start with the [composition examples](examples/unified_composition/README.md), [standalone external wheel example](examples/external_components/README.md), [integration guide](docs/device_integration_guide.md), and [host tests U01–U08](docs/testing/host_build_and_hardware_acceptance.md). Recent software evidence covers `pure` **420 passed / 3 skipped** (Linux `ec1126c`; full matrix on `de4870c`: `pure` 416 / 3 skipped, `fake` 39, `external` 1, `sim` 26, `web` 21, `learning` 9, Web `test:workcell` 48 + Vite build 88 modules) plus `xhand_retargeting` **71 passed** (`9dd1cd3`); offline/simulation passes do not certify physical-hardware acceptance. See [unified status](docs/architecture_refactor/UNIFIED_IMPLEMENTATION.md), [external plugin implementation](docs/architecture_refactor/EXTERNAL_COMPONENT_IMPLEMENTATION_2026-11-18.md), [robot description unification](docs/architecture_refactor/ROBOT_DESCRIPTION_IMPLEMENTATION_2026-12-17.md), and [CHANGELOG](CHANGELOG.md).
 
-**Open UR11:** Web stop closes its input manager; the headless ROS runtime stop service currently stops actuators only, with input cleanup on host exit. Test both moments separately. New ROS/physical-device matrices and a second reviewer remain unverified. Commit and push receipts are recorded in docs/architecture_refactor/PUSH_LOG_UNIFIED_2026-10-30.md.
+**Open UR11:** Web stop closes its input manager; the headless ROS runtime stop service currently stops actuators only, with input cleanup on host exit. Test both moments separately. Unverified physical-device matrices remain tracked per device. Commit and push receipts are recorded in `docs/architecture_refactor/PUSH_LOG_UNIFIED_2026-10-30.md` and subsequent dated logs under `docs/architecture_refactor/` and `docs/integrations/`.
 
 ## Earlier integration records
 
@@ -24,8 +24,10 @@ Recent Nero/XHand piano integration changes are recorded in [CHANGELOG](CHANGELO
 
 Single-operator voice (host/Quest microphone), existing controller buttons, and USB pedal inputs share the operator command router. See [operator control](docs/operator_control.md) for setup, commands, and the Quest Windows build workflow.
 
-- `src/common/`: shared input, collection, policy, web management, and bringup packages.
-- `src/robots/astral/`, `nero/`, `wuji/`, and `xhand/`: robot and hand packages grouped by platform.
+- `src/common/`: shared core/composition (`morla_core`), runtime/scene builder (`morla_runtime`), input (`morla_input`, `morla_vader5_input`), teleop, collection, policy, web management, operator control, and bringup packages.
+- `src/robots/`: device-owned driver, teleop, description (`models.json`), and sim packages grouped by vendor/platform: `airbot/` (MMK2), `astral/`, `dobot/` (CR5), `fairino/` (FR3), `jodell/` (EPG50-060), `loophand/`, `native/` (`morla_native_bridge`), `nero/`, `wuji/`, and `xhand/`.
+- `src/robot_description/`: legacy `package://robot_description/` compatibility view, asset manifest checker (`check_assets.py`), and `composable_scene.py` forwarding entry (primary assets live in each robot's own `*_description` package).
+- `examples/external_components/`: buildable standalone Python wheel plugin reference (arm, metric gripper, multi-field sensor, dual-port camera).
 - `tools/legacy/`: archived utilities excluded from ROS package discovery.
 - `docs/legacy/astral/`: original Astral workspace entry documents for reference.
 
@@ -40,17 +42,28 @@ source install/setup.bash
 python3 -m morla_core.profile validate-all
 ```
 
-The reusable checks are `scripts/test_ros.sh`, `scripts/test_offline.sh`,
+The reusable checks are `scripts/test_composable.sh` (`--layer pure|fake|external|sim|web|learning`),
+`scripts/test_ros.sh`, `scripts/test_offline.sh`,
 `scripts/test_policy.sh`, `scripts/test_sim_integration.sh`, and
-`scripts/test_astral_sim_integration.sh`. Simulation checks write synthetic
+`scripts/test_astral_sim_integration.sh`, plus `python3 -m morla_runtime.cli --models` for the static model catalog. Simulation checks write synthetic
 raw and exported data under `/tmp` by default; set `MORLA_TEST_OUTPUT_ROOT` or
 `MORLA_ASTRAL_TEST_OUTPUT_ROOT` to choose another empty directory.
 
 For new robots, hands, input devices, cameras, and sensors, start with the
-[device integration guide](docs/device_integration_guide.md). It documents the
+[device integration guide](docs/device_integration_guide.md), [component SDK](docs/architecture_refactor/SDK.md), and [standalone wheel example](examples/external_components/README.md). They document the
 post-refactor interfaces, coordinate/time/data contracts, required implementation
 work, and acceptance checklist against the actual code.
 For a step-by-step team example, use the [FR3 porting tutorial](docs/integrations/FR3_PORTING_TUTORIAL.md) and [new-robot worksheet](docs/integrations/ROBOT_PORTING_WORKSHEET.md).
+The [AIRBOT MMK2 integration](docs/integrations/MMK2_SDK_DRIVER.md) and
+[whole-body MuJoCo simulation](docs/integrations/MMK2_SIMULATION.md) add an
+independent SDK driver, `morla.simulation_scenes` provider, anchored scalar
+control, and bounded IK (read-only/offline verified; physical acceptance
+remains pending).
+XHand dual-hand retargeting adds pure-PyTorch bundled `geort` and
+`causal_geort` (V4-Full bidirectional privileged distillation) backends
+alongside `dexpilot` in `morla_xhand_hand` / `xhand_retargeting`; see
+[V3.7 integration log](docs/integrations/XHAND_CAUSAL_GEORT_IMPLEMENTATION_2026-12-22.md)
+and [V4-Full report](docs/integrations/XHAND_V4_PRIVILEGED_DISTILLATION_PROTOTYPE_AND_PLAN_2026-12-26.md).
 The [FAIRINO FR3 integration](docs/integrations/fr3.md) provides an independent
 SDK-backed ROS 2 driver, bounded SDK process, standalone fairino3_v6 URDF assets,
 CR5-style strict/differential IK, Web presets, and an independent MuJoCo simulation entry sharing the common runtime. ROS Humble builds, fake DDS and browser workflows are validated; physical FR3 acceptance remains pending.

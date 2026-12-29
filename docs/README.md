@@ -2,7 +2,9 @@
 
 当前组件与绑定统一重构见 [实施计划](architecture_refactor/UNIFIED_COMPOSITION_PLAN.md) 和 [组合示例](../examples/unified_composition/README.md)。
 
-第三方设备独立安装与零改动接入见 [外部组件接入优化计划](architecture_refactor/EXTERNAL_COMPONENT_OPTIMIZATION_PLAN.md)。
+第三方设备独立安装与零改动接入见 [外部组件接入优化计划](architecture_refactor/EXTERNAL_COMPONENT_OPTIMIZATION_PLAN.md)、[实施与验证日志](architecture_refactor/EXTERNAL_COMPONENT_IMPLEMENTATION_2026-11-18.md) 与 [独立 Python wheel 示例](../examples/external_components/README.md)。
+
+2026-11-16 公共层审计与回撤（`step_cap` 默认关闭、Web 去品牌、`cadence_probe` 默认关闭与 Quest 双手说明）见 [MMK2 公共层审计](integrations/MMK2_SHARED_LAYER_AUDIT_2026-11-16.md)；2026-11-18 Web 默认摘要诊断日志见 [Web 诊断变更](integrations/CHANGE_LOG_WEB_DIAGNOSTICS_2026-11-18.md)；2026-12-29 接入规范与入口文档源码对齐见 [文档同步日志](architecture_refactor/DOC_SYNC_LOG_2026-12-29.md)。
 
 内置机器人统一注册、独立描述包和历史模型迁移见 [机器人接入与模型资产统一计划](architecture_refactor/ROBOT_DESCRIPTION_UNIFICATION_PLAN.md) 与 [实施与验证日志](architecture_refactor/ROBOT_DESCRIPTION_IMPLEMENTATION_2026-12-17.md)。
 

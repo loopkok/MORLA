@@ -1,14 +1,14 @@
 # 插件声明驱动的机器人接入
 
-2026-11-06。本文替代早期 FR3 教程中“在 Web 前后端增加品牌分支”的步骤；硬件 SDK、生命周期、标定和实机验收要求不变。
+2026-11-06（2026-12-29 按 `5d5f914` 同步）。本文替代早期 FR3 教程中“在 Web 前后端增加品牌分支”的步骤；硬件 SDK、生命周期、标定和实机验收要求不变。
 
 ## 本次修复的框架问题
 
 - Web 模板 ID、标题和文件路径分别写死在前后端：改为已发现 descriptor 的 `web.templates`，由 `GET /api/v2/templates` 列表驱动页面，原 `GET /api/v2/templates/{id}` 保留。未安装的可选模板资源不展示，重复 ID 明确报错，不静默覆盖。
 - 控制器在编译器和 Web 各维护一份能力表，机器人限制只有前端执行：公共 controller 也进入 catalog；两端消费同一 `controller_types`。编译器检查目标插件、目标能力、维数、单位及 backend，controller descriptor 摘要进入 lockfile。
-- 显示名、设备字段、品牌默认值、Nero/Astral 左右臂绑定参数散落于 TypeScript：迁至 descriptor 的 `web`、`defaults` 和 `configuration_schema`。CR5、FR3、Nero、Astral、Wuji、XHand、LoopHand、EPG 及现有输入/相机都迁移至同一读取路径。
-- 共享仿真按品牌选择 MJCF 路径和模型子树：改为 `geometry.simulation`。CR5、FR3、Nero、Astral、XHand、Wuji 使用同一个通用组合器；FR3 原生映射与部署限位检查保留。独立仿真包和公共入口仍复用同一仿真循环。
-- 相机预览接口与共享仿真只识别 `morla.camera*` 名称：改为 sensor 的 `rgb` image 端口能力，Web 预览也读取部署覆盖后的 backend。
+- 显示名、设备字段、品牌默认值、Nero/Astral 左右臂绑定参数散落于 TypeScript：迁至 descriptor 的 `web`、`defaults` 和 `configuration_schema`。CR5、FR3、MMK2、Nero、Astral、Wuji、XHand、LoopHand、EPG 及现有输入/相机都迁移至同一读取路径；2026-11-16（`781f2f2`）进一步补充 `web.per_device_work_position` 与解算器上报的 `method_label`，消除剩余前端型号判断。
+- 共享仿真按品牌选择 MJCF 路径和模型子树：改为 `geometry.simulation`，公共组合器现位于 `morla_runtime/composable_scene.py`（原 `src/robot_description/scripts/composable_scene.py` 保留转发入口）。CR5、FR3、Nero、Astral、XHand、Wuji 使用同一个通用组合器；FR3 原生映射与部署限位检查保留。独立仿真包和公共入口仍复用同一仿真循环。
+- 相机预览接口与共享仿真只识别 `morla.camera*` 名称：先改为 sensor 的 `image` 端口能力，2026-11-18（`8a01053`）进一步支持 `port_roles.preview` / `port_roles.images` 声明任意命名的单路或多路图像端口（Web 预览支持 `?port=<端口名>`，也读取部署覆盖后的 backend）。
 
 这不意味着发现描述符即完成硬件或模型验证。声明能力后仍须安装实际 Adapter/controller/kinematics 工厂，并完成独立模型、停止与通信测试。原生 ROS 桥的设备进程配置仍由其插件负责；本次未重写 SDK 或扩大实机验收结论。
 
@@ -32,11 +32,12 @@
 }
 ```
 
-- `fields` 可省略：展示配置 schema 中的字段。字段标题、类型、枚举、范围放在 `configuration_schema.properties`，无需增加前端中文词典。
-- `connection_fields` 仅在 real 的连接区显示；其他字段在设备设置区显示。`field_backends` 限定字段后端；`field_conditions` 例如 `{"tcp_port":{"protocol":["tcp_wired","tcp_wireless"]}}` 表示所有条件满足才显示。
+- `fields` 可省略：展示配置 schema 中的字段。字段标题、类型、枚举、范围放在 `configuration_schema.properties`，无需增加前端中文词典；已安装外部 wheel 插件（含 `plugin_distribution`）会在编译时用 `jsonschema` 校验合并后的参数。
+- `connection_fields` 仅在 real 的连接区显示；其他字段在设备设置区显示。`field_backends` 限定字段后端；`field_conditions` 例如 `{"tcp_port":{"protocol":["tcp_wired","tcp_wireless"]}}` 表示所有条件满足才显示。`per_device_work_position: true` 可声明在真实后端设备页展示“单设备回工作位”入口。
+- 端口能力可使用 `port_roles`（`feedback`/`command`/`preview`/`images`/`sensors`）和 `sample_fields` 声明自定义默认端口与多字段结构化样本，Web 默认添加、预览切换与 HDF5 录制直接读取这些声明（见 [组件 SDK](../architecture_refactor/SDK.md)）。
 - 模板只能引用已声明包内的相对 YAML/JSON，禁止绝对路径和 `..`；安装资源缺失不会从源码副本悄悄补齐。开发 checkout 只有包未安装时才按 package.xml 查找同名源码包。安装包须在 setup.py/CMake 中安装模板；模板拥有者须依赖其引用包。
 - 模板中的安装位姿、输入基变换、TCP、deadman、速度参数必须按设备填写。不要把“自动发现模板”理解成“自动产生现场标定”。
-- `binding_presets` 可声明按输入插件和目标参数选择的默认绑定，例如 `{ "controller":"morla.cartesian_delta_ik", "source_plugin":"morla.input.quest", "parameters":{"side":"left"}, "defaults":{...} }`。左右臂示例见内置 `web_metadata.json`；新设备在自己的 descriptor 中声明。
+- `binding_presets` 可声明按输入插件和目标参数选择的默认绑定，例如 `{ "controller":"morla.cartesian_delta_ik", "source_plugin":"morla.input.quest", "parameters":{"side":"left"}, "defaults":{...} }`。新设备在自己的 descriptor 中声明，无需改公共文件。
 - 已保存配置仍保留自身参数，不因插件默认值变动而覆盖用户标定。设备预设选择器按模板 `assembly_id` 恢复；自定义名称显示未选择预设。
 
 控制器 descriptor 片段：
@@ -55,11 +56,11 @@
 
 `target_plugins` 用于专属求解器；通用求解器可使用 `target_capability`。当前公共 Cartesian 控制器要求目标 `geometry.controller_capabilities` 包含 `cartesian_ik`，且运行时存在对应 kinematics 工厂；新机器人不需要加入公共品牌白名单。`target_dim` 限制输出维数；`equal_dimensions_units` 要求输入/输出维数及单位一致。`backend_variants` 只声明已实现后端。
 
-`control_family` 可选 `cartesian_pose`、`cartesian_jog`、`joint_jog`，启用对应坐标/TCP/摇杆表单；不声明时使用通用参数表单。实际参数默认值使用 `defaults`，参数说明/类型使用 `configuration_schema`。Web 建议不是授权，后端编译与 runtime 检查必须保留。
+`control_family` 可选 `cartesian_pose`、`cartesian_jog`、`joint_jog`，启用对应坐标/TCP/摇杆表单；不声明时使用通用参数表单。实际参数默认值使用 `defaults`，参数说明/类型使用 `configuration_schema`。解算器诊断报告可携带 `method_label` 由运行台直接展示标题，无需在前端写品牌分支。Web 建议不是授权，后端编译与 runtime 检查必须保留。
 
 ## 新仿真模型怎么声明
 
-资产保存在机器人自己的 description 包。设备 descriptor 的 `geometry.simulation`：
+资产保存在机器人自己的 description 包，并通过 `ament_index` 的 `morla_models` 注册 `models.json`（可用 `morla-runtime --models` 查询，详见 [描述资产统一日志](../architecture_refactor/ROBOT_DESCRIPTION_IMPLEMENTATION_2026-12-17.md)）；外部 wheel 插件随包数据安装模型文件。设备 descriptor 的 `geometry.simulation`：
 
 ```json
 {
@@ -82,7 +83,7 @@ Nero/XHand 的旧组合模型需要抽取/排除子树，使用 `exclude_body_co
 
 本次 descriptor 摘要和公共 controller lockfile 内容改变。停止旧运行、重新构建/source、重启 Web，打开原 Assembly/Deployment 后检查并保存**新 revision**。不要修改旧 snapshot 的 hash，不覆盖历史数据元信息。旧接口模板 ID `cr5-sim`、`fr3-fake`、`fr3-sim`、`nero-sim`、`astral-sim` 保留。
 
-内置历史设备目前仍由 morla_core 的静态目录生成，展示元数据位于 `plugins/data/web_metadata.json`；这是对现存内置 descriptor 的兼容整理，不要求新厂商往该文件加记录。CR5/FR3/LoopHand/EPG 等独立包在自己的 descriptor 持有元数据。
+自 2026-12-17（`de4870c`）起，历史内置机器人与灵巧手（Astral、Nero、Wuji、XHand）的静态 descriptor、手部重定向控制器及 URDF/MJCF 模型资产已全部迁入各自组件与描述包（`morla_astral_robot`、`morla_nero_robot`、`morla_wuji_hand`、`morla_xhand_hand` 及对应 `*_description` 包）；`morla_core/plugins/data/web_metadata.json` 现仅保留通用输入、相机与测试执行器的展示元数据，`joint_metadata.json` 已清空。CR5、FR3、MMK2、LoopHand、EPG 等独立包同样在各自 descriptor 中持有元数据。
 
 ## 验收
 

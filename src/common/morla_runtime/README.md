@@ -111,8 +111,11 @@ assemblies use the generic runtime; they do not require a new combined device
 driver package.
 
 Install a static component descriptor through `morla_core`'s catalogue mechanism
-and register an installed Python entry point. AssemblySpec never supplies an import
-path or command:
+(`morla_components` ament index or wheel `morla_plugin.json`) and register an
+installed Python entry point. Wheel descriptors are matched to entry points
+from the same distribution (`plugin_distribution`), and independent description
+packages register `models.json` under `morla_models` (queryable via
+`morla-runtime --models`). AssemblySpec never supplies an import path or command:
 
 ```toml
 [project.entry-points."morla.adapters"]
@@ -128,12 +131,17 @@ operations declared by the descriptor. The former `deployment_verified` /
 not gate activation.
 
 Context contains session ID, monotonic clock, resource root, inherited lane fd,
-immutable device-session metadata, and a per-runtime `shared_device_sessions`
-registry for physical connection reuse. Only selected entry points load, after
-host/device locks are held. Duplicate selected entry points fail. SDK reads/writes
-that can block belong in an `AdapterWorker` or owned driver process; cached health
-must never call a vendor SDK synchronously. `device_scoped_stop=True` is allowed
-only if stopping one logical port really stops its entire physical session.
+optional `diagnostics` / `trace_feedback` callbacks, immutable device-session
+metadata, and a per-runtime `shared_device_sessions` registry for physical
+connection reuse. Only selected entry points load, after host/device locks are
+held. Duplicate selected entry points fail. SDK reads/writes that can block
+belong in an `AdapterWorker` or owned driver process; cached health must never
+call a vendor SDK synchronously. `device_scoped_stop=True` is allowed only if
+stopping one logical port really stops its entire physical session, and an
+adapter whose stop RPC exceeds the default 1 s budget may set `stop_wait_s`.
+Note: when launching ROS driver subprocesses with inherited `MORLA_RUNTIME_LOCK_FD`,
+resolve the installed executable directly (as `morla_native_bridge` does) rather
+than going through `ros2 run`, which closes non-stdio file descriptors.
 
 ## Locks and isolation
 
@@ -181,6 +189,6 @@ deployment gates.
 
 CR5/Nero/Astral 公共仿真支持运动学与物理动力学，并可选择网页、本地 MuJoCo viewer 或同时显示。CR5 新增独立 `cr5_mujoco_sim` 包；Nero/Astral 保留旧入口并新增公共 launch。配置、运行时切换和限制见 [公共仿真说明](../../../docs/integrations/SHARED_MUJOCO_2026-11-02.md)。
 
-### 公共遥操运行诊断日志（2026-11-02）
+### 公共遥操运行诊断日志（2026-11-02，2026-11-18 更新）
 
-公共 Runtime 每次启动默认自动保存输入、控制映射/IK 报告、命令回执、反馈与生命周期，不依赖数据采集。Web「工作站 → 检查与运行」可配置并查看/下载历史日志。Web 默认保存于 `<store>/logs/`，直接 Runtime 默认 `~/.local/state/morla/teleop/`，可用 `--log-dir` 或 `MORLA_DIAGNOSTIC_LOG_ROOT` 指定。日志异步写入，有丢弃和失败计数；反馈是缓存采样，旧独立 Profile 入口没有自动迁移。文件格式、配置、公共扩展接口和完整性边界见 [公共日志说明](../../../docs/integrations/COMMON_TELEOP_DIAGNOSTICS_2026-11-02.md)。
+公共 Runtime 每次启动默认自动保存运行诊断日志，不依赖数据采集。自 2026-11-18（`87e87f2`）起，Web 新会话默认使用 `diagnostic_mode='summary'`（记录启停、控制权切换、故障与设备健康变化，跳过逐帧快照和成功回执），可在 Web「会话与诊断 → 日志文件配置」切换为按秒采样、逐帧排障或关闭；直接调用 `RuntimeSession` 默认仍为 `full`。Web 默认保存于 `<store>/logs/`，直接 Runtime 默认 `~/.local/state/morla/teleop/`，可用 `--log-dir` 或 `MORLA_DIAGNOSTIC_LOG_ROOT` 指定。日志异步写入，有丢弃和失败计数；反馈是缓存采样，旧独立 Profile 入口没有自动迁移。文件格式、配置、公共扩展接口和完整性边界见 [公共日志说明](../../../docs/integrations/COMMON_TELEOP_DIAGNOSTICS_2026-11-02.md) 与 [Web 诊断变更](../../../docs/integrations/CHANGE_LOG_WEB_DIAGNOSTICS_2026-11-18.md)。

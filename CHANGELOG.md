@@ -1,5 +1,15 @@
 # Changelog（MORLA）
 
+## 2026-12-29 — 外部设备接入规范、SDK 与入口文档源码对齐同步
+
+- **对齐 2026-11-16 ~ 2026-12-27 公共层与设备包演进（纯文档更新，基线 `5d5f914`）**：
+  - **[docs/device_integration_guide.md](docs/device_integration_guide.md)**：同步基线至 `5d5f914`；修正 §5.1 `CartesianController.step_cap` 默认为 `False`（需绑定显式 `step_cap: true` 才截断，对齐 `781f2f2`）；更新 §1.1/§5.4 独立描述包 `morla_models`（`models.json`）与 `morla_runtime/composable_scene.py` 路径（对齐 `de4870c`）；补充 §4.2/§4.3 `port_roles`、`sample_fields`、`adapter.release()`、`stop_wait_s` 与 `diagnostics`/`trace_feedback`；更新 §5.3 下沉手部重定向及 XHand `geort`/`causal_geort` 后端；更新 §7.1 多路相机与 §8.1/§12.10 `sample_fields`（`named_fields_v1`）结构化 HDF5 贯通现状（对齐 `8a01053`）；补充 §11.3 `--layer external`/`--layer web`/`--models`、§12.6/§13 FR3/MMK2/外部 wheel 入口及文末 Web 默认 `diagnostic_mode='summary'`（对齐 `87e87f2`）与 `cadence_probe` 默认关闭说明。
+  - **[docs/architecture_refactor/SDK.md](docs/architecture_refactor/SDK.md)**：补齐 `release()`/`stop_wait_s`/`diagnostics`/`trace_feedback`；移除 §四 与现行 Runtime 冲突的旧 session/token/epoch/TTL 网关拒绝要求；更新 §五/§六 为设备侧 `morla.controllers`/`morla.controller_dependencies`、`morla_models`、`morla.simulation_scenes`、外部 wheel `jsonschema` 校验及 `verify_resolved` 非自动调用说明；修正重复 `## 七、` 编号。
+  - **[docs/integrations/PLUGIN_DRIVEN_PORTING.md](docs/integrations/PLUGIN_DRIVEN_PORTING.md)**：同步历史品牌描述与重定向迁出 `morla_core/plugins/data/` 后的现状，补充 `web.per_device_work_position`、解算器 `method_label`、`port_roles`/`sample_fields` 与 `morla_models`。
+  - **[README.md](README.md)、[src/common/morla_runtime/README.md](src/common/morla_runtime/README.md)、[docs/README.md](docs/README.md)、[docs/integrations/ROBOT_PORTING_WORKSHEET.md](docs/integrations/ROBOT_PORTING_WORKSHEET.md)、[docs/integrations/FR3_PORTING_TUTORIAL.md](docs/integrations/FR3_PORTING_TUTORIAL.md)**：同步 `2026-12-27` 工作区概览、完整 `src/robots/*` 目录、外部 wheel/MMK2/描述包统一/XHand CausalGeoRT V4-Full 入口、子进程锁 FD 拉起说明与工作单核对项。
+- **验证与边界**：逐项核对 `morla_core`/`morla_runtime`/`morla_teleop`/`morla_input`/`morla_web_manager` 源码；`git diff --check` 与全部修改文档本地相对链接校验通过（0 失效）。本轮无代码变更，不改变任何设备验收结论。
+- [文档源码对齐日志（2026-12-29）](docs/architecture_refactor/DOC_SYNC_LOG_2026-12-29.md)
+
 ## 2026-12-27 — XHand 双手 CausalGeoRT V4-Full 双向特权蒸馏升级、表 3.2b 消融与第三章评测套件升级
 
 - **零推理开销双向特权蒸馏升级（V3.7-Full → V4-Full 双手定版权重）**：
