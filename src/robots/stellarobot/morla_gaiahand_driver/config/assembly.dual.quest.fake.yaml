@@ -27,12 +27,14 @@ bindings:
   controller: morla.stellarobot.gaiahand20.retarget
   deadman: quest.left_hold
   input_basis_id: unity_left_handed_v1
+  parameters: {}
 - id: quest_right_hand
   source: quest.right_landmarks
   target: right_hand.position_target
   controller: morla.stellarobot.gaiahand20.retarget
   deadman: quest.right_hold
   input_basis_id: unity_left_handed_v1
+  parameters: {}
 capture:
   state:
   - left_hand.position

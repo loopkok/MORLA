@@ -30,6 +30,7 @@ bindings:
   deadman: quest.right_hold
   max_age_ms: 250
   input_basis_id: unity_left_handed_v1
+  parameters: {}
 capture:
   state:
   - right_hand.position

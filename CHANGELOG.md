@@ -1,4 +1,14 @@
 # Changelog（MORLA）
+## 2026-12-30 — 修复无 binding.parameters 装配在 Web 控制链的渲染崩溃并补全 GaiaHand Quest 预设
+
+- **Web 前端 `binding.parameters` 归一化与空值防护（`morla_web_manager`）**：
+  - 修复装配或已保存版本中的 `bindings[*]` 未声明 `parameters` 时，在进入工作站 `控制链` / `遥操配置` 界面触发 `can't access property "input_basis", q is undefined` 的渲染异常：在 [workcell.ts](src/common/morla_web_manager/web/src/lib/workcell.ts) 的 `normalise()` 中为缺失或非对象的 `binding.parameters` 自动补全 `{}`（`parseWorkcellDocument()` 同步允许省略 `b.parameters`，仍拒绝 `null`/数组/标量），并在 [TeleopChains.tsx](src/common/morla_web_manager/web/src/components/workstation/TeleopChains.tsx) 与 [workstationPresentation.ts](src/common/morla_web_manager/web/src/lib/workstationPresentation.ts) 补齐空值兜底与 [workcell.test.mjs](src/common/morla_web_manager/web/test/workcell.test.mjs) / [workstation.test.mjs](src/common/morla_web_manager/web/test/workstation.test.mjs) 回归用例。
+  - 重新构建并同步前端静态产物 `web/dist/`（`index-khXdHAvU.js`，并更新 [index.html](src/common/morla_web_manager/web/dist/index.html)）。
+- **GaiaHand 20 Quest 装配 `parameters: {}` 补全与测试加固**：
+  - 为 [assembly.dual.quest.fake.yaml](src/robots/stellarobot/morla_gaiahand_driver/config/assembly.dual.quest.fake.yaml)、[assembly.right.quest.sim.yaml](src/robots/stellarobot/morla_gaiahand_driver/config/assembly.right.quest.sim.yaml) 与 [assembly.right.quest.real.yaml](src/robots/stellarobot/morla_gaiahand_driver/config/assembly.right.quest.real.yaml) 的绑定显式补齐 `parameters: {}`，并在 [test_scene_and_data.py](src/robots/stellarobot/morla_gaiahand_driver/test/test_scene_and_data.py) 的 `test_web_presets` 校验所有返回模板绑定均带字典型 `parameters`。
+- **验证摘要**：
+  - 在 robot 主机（`192.168.50.5`）完成 `npm run test:workcell` **50 passed / 0 failed**、`npm run build`、清理重装 `colcon build --symlink-install --packages-select gaiahand_description morla_gaiahand_driver morla_web_manager`、联合 pytest **54 passed (0 skipped)**、`--layer web` **22 passed**，以及无头 Google Chrome CDP 真实页面验收（历史未带 `parameters` 的 `gaiahand20_right_quest_sim` 已保存版本、`gaiahand-right-quest-sim` 与 `gaiahand-right-quest-real` 全标签页切换 `pageErrors=[]`、`consoleErrors=[]`）。本机复测 `--layer web`、`--layer fake`、`src/robots/stellarobot` 与模板编译均通过（详见 [2026-12-30 日志](docs/integrations/GAIAHAND20_REAL_HAND_AND_WEB_2026-12-30.md)）。
+
 ## 2026-12-30 — GaiaHand 20 右手真机台架标定闭环与 Quest 3 右手 Web 仿真/真机预设
 
 - **异步使能状态反馈与重使能防突跳门禁（`morla_gaiahand_driver`）**：

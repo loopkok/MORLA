@@ -59,3 +59,11 @@ test('external component ports populate only unspecified capture selections',asy
  assert.deepEqual(result.capture.images,{cam__wide:'cam.wide',cam__detail:'cam.detail'})
  assert.deepEqual(model.workspaceCameras(result,{},catalog).cameras.map(([id])=>id),['cam'])
 })
+
+test('binding helpers tolerate missing binding parameters',()=>{
+ const old={id:'b1',source:'quest.right_landmarks',target:'right_hand.position_target',controller:'morla.stellarobot.gaiahand20.retarget'}
+ const next={...old,source:'quest.left_landmarks'}
+ assert.deepEqual(model.preserveBindingParameters(old,next,[]).parameters,{})
+ const c=config(),catalog=[{plugin_id:'morla.dobot.cr5',defaults:{max_velocity_rad_s:1}},{plugin_id:'morla.cr5.cartesian_delta',defaults:{max_joint_velocity:.4,command_lead_rad:.08}}]
+ assert.equal(model.capSummary({controller:'morla.cr5.cartesian_delta',target:'arm.position_target'},c.assembly,c.deployment,catalog)[0].bound,.4)
+})

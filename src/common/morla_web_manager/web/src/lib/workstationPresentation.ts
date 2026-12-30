@@ -24,10 +24,11 @@ export function changeBackend(assembly:Assembly,deployment:Deployment,id:string,
  return {assembly:a,deployment:d}
 }
 export function preserveBindingParameters(old:Binding,next:Binding,catalog:Component[]) {
- if(old.controller===next.controller)return {...next,parameters:structuredClone(old.parameters)}
+ const oldParams=old.parameters||{},nextParams=next.parameters||{}
+ if(old.controller===next.controller)return {...next,parameters:structuredClone(oldParams)}
  const schema=catalog.find(c=>c.plugin_id===next.controller)?.configuration_schema?.properties||{}
- const supported=new Set([...Object.keys(schema),...Object.keys(next.parameters),'calibration_verified'])
- return {...next,parameters:{...next.parameters,...Object.fromEntries(Object.entries(old.parameters).filter(([key])=>supported.has(key)))}}
+ const supported=new Set([...Object.keys(schema),...Object.keys(nextParams),'calibration_verified'])
+ return {...next,parameters:{...nextParams,...Object.fromEntries(Object.entries(oldParams).filter(([key])=>supported.has(key)))}}
 }
 export function describeChanges(before:unknown,after:unknown):string {
  const lines:string[]=[]
@@ -56,7 +57,7 @@ export function capSummary(binding:Binding,assembly:Assembly,deployment:Deployme
  const d=catalog.find(c=>c.plugin_id===item.plugin),c=catalog.find(c=>c.plugin_id===binding.controller)
  return [['max_velocity_rad_s','max_joint_velocity','速度约束','rad/s'],['max_command_lead_rad','command_lead_rad','领先约束','rad']].map(([deviceKey,key,title,unit])=>{
   const source=parameterSource(deviceKey,item.parameters,d?.defaults,deployment.instances?.[id]?.parameters)
-  const bound=binding.parameters[key]??c?.defaults?.[key]
+  const bound=binding.parameters?.[key]??c?.defaults?.[key]
   return {id,deviceKey,key,title,unit,source,bound,effective:typeof source.value==='number'&&typeof bound==='number'?Math.min(source.value,bound):undefined}
  })
 }

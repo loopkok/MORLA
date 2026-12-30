@@ -25,7 +25,17 @@ export type Device = { backend?: string; device_id?: string; resource_key?: stri
 export type Deployment = { deployment_version?: number; deployment_id?: string; instances?: Record<string, Device>; calibrations?: Record<string, unknown>; [key: string]: unknown }
 export const initial = (): Assembly => ({ assembly_version: 1, assembly_id: 'my_workcell', revision: 1, metadata: { simulation: { mode: 'kinematic', display: 'web' } }, instances: {}, mounts: [], bindings: [], control_groups: {}, capture: { state: [], action: [], images: {}, auxiliary: [], action_source: 'command', dataset_fps: 30 } })
 export function normalise(raw: Assembly, catalog: Component[] = []): Assembly {
-  const value = { ...initial(), ...raw, metadata: raw.metadata, capture: { ...initial().capture, ...raw.capture },instances:structuredClone(raw.instances) }
+  const value = {
+    ...initial(),
+    ...raw,
+    metadata: raw.metadata,
+    capture: { ...initial().capture, ...raw.capture },
+    instances: structuredClone(raw.instances),
+    bindings: (raw.bindings || []).map(b => ({
+      ...b,
+      parameters: b?.parameters && typeof b.parameters === 'object' && !Array.isArray(b.parameters) ? structuredClone(b.parameters) : {},
+    })),
+  }
   for(const [id,item] of Object.entries(value.instances).sort(([a],[b])=>a<b?-1:a>b?1:0)) {
     const component=catalog.find(d=>d.plugin_id===item.plugin&&d.plugin_version===(item.version||'1.0.0'))
     const roles=componentPorts(component)
@@ -136,7 +146,7 @@ export function parseWorkcellDocument(raw:unknown,catalog:Component[]=[]): {asse
  const a:Record<string,unknown>={bindings:[],mounts:[],control_groups:{},capture:{},...candidate}
  const strings=(v:unknown):v is string[]=>Array.isArray(v)&&v.every(x=>typeof x==='string')
  if(a.assembly_version!==1||typeof a.assembly_id!=='string'||!Number.isInteger(a.revision)||Number(a.revision)<1||!object(a.instances)||!Array.isArray(a.bindings)||!Array.isArray(a.mounts)||!object(a.control_groups)||!object(a.capture))throw new Error('配置缺少有效的设备、控制映射、安装关系或记录设置。')
- if(Object.values(a.instances).some(i=>!object(i)||typeof i.plugin!=='string')||a.bindings.some(b=>!object(b)||!['id','source','target','controller'].every(k=>typeof b[k]==='string')||!object(b.parameters)))throw new Error('设备或控制映射格式不正确。')
+ if(Object.values(a.instances).some(i=>!object(i)||typeof i.plugin!=='string')||a.bindings.some(b=>!object(b)||!['id','source','target','controller'].every(k=>typeof b[k]==='string')||(b.parameters!==undefined&&!object(b.parameters))))throw new Error('设备或控制映射格式不正确。')
  if(a.mounts.some(m=>!object(m)||typeof m.child!=='string'||typeof m.parent!=='string'||m.transform!==undefined&&(!Array.isArray(m.transform)||![7,16].includes(m.transform.length)||m.transform.some(v=>typeof v!=='number'||!Number.isFinite(v)))))throw new Error('安装位姿必须包含有限数值的坐标变换。')
  if(a.capture.state!==undefined&&!strings(a.capture.state)||a.capture.action!==undefined&&!strings(a.capture.action)||a.capture.images!==undefined&&(!object(a.capture.images)||Object.values(a.capture.images).some(v=>typeof v!=='string'))||a.capture.auxiliary!==undefined&&!strings(a.capture.auxiliary)||Object.values(a.control_groups).some(g=>!object(g)||!strings(g.members)))throw new Error('数据记录或控制组格式不正确。')
  if(raw.deployment!==undefined&&!object(raw.deployment))throw new Error('硬件部署配置必须是对象。')

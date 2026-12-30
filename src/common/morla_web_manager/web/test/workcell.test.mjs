@@ -173,3 +173,14 @@ test('unknown robot and controller metadata drives UI without brand changes',()=
  assert.deepEqual(Object.keys(model.visibleDeviceFields(robot,'real',{}, {},true)),['endpoint'])
  assert.deepEqual(Object.keys(model.visibleDeviceFields(robot,'fake')),['gain'])
 })
+
+test('normalise and parseWorkcellDocument default omitted binding parameters to empty objects',()=>{
+ const base=model.initial()
+ const doc={...base,bindings:[{id:'quest_right_hand',source:'quest.right_landmarks',target:'right_hand.position_target',controller:'morla.stellarobot.gaiahand20.retarget'}]}
+ const normalised=model.normalise(doc)
+ assert.deepEqual(normalised.bindings[0].parameters,{})
+ assert.equal(doc.bindings[0].parameters,undefined)
+ const parsed=model.parseWorkcellDocument(doc)
+ assert.deepEqual(parsed.assembly.bindings[0].parameters,{})
+ for(const invalid of [null,[],'bad'])assert.throws(()=>model.parseWorkcellDocument({...base,bindings:[{...doc.bindings[0],parameters:invalid}]}))
+})

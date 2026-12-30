@@ -98,7 +98,12 @@ def test_web_presets(tmp_path):
         for key in ('gaiahand-dual-fake', 'gaiahand-dual-quest-fake'):
             response = client.get('/api/v2/templates/' + key)
             assert response.status_code == 200, response.text
-            assert response.json()['instances']['left_hand']['parameters']['side'] == 'left'
+            payload = response.json()
+            assert payload['instances']['left_hand']['parameters']['side'] == 'left'
+            bindings = payload.get('bindings', [])
+            if key == 'gaiahand-dual-quest-fake':
+                assert bindings
+            assert all(isinstance(b.get('parameters'), dict) for b in bindings)
 
         sim_resp = client.get('/api/v2/templates/gaiahand-right-quest-sim')
         assert sim_resp.status_code == 200, sim_resp.text
@@ -106,6 +111,7 @@ def test_web_presets(tmp_path):
         assert sim_doc['instances']['right_hand']['backend'] == 'sim'
         assert sim_doc['instances']['quest']['parameters']['side'] == 'right'
         assert sim_doc['capture']['images'] == {'scene': 'scene_camera.rgb'}
+        assert all(isinstance(b.get('parameters'), dict) for b in sim_doc['bindings'])
 
         real_resp = client.get('/api/v2/templates/gaiahand-right-quest-real')
         assert real_resp.status_code == 200, real_resp.text
@@ -113,6 +119,7 @@ def test_web_presets(tmp_path):
         assert real_doc['instances']['right_hand']['backend'] == 'real'
         assert real_doc['instances']['right_hand']['parameters']['connection_mode'] == 'slcan'
         assert real_doc['instances']['quest']['backend'] == 'real'
+        assert all(isinstance(b.get('parameters'), dict) for b in real_doc['bindings'])
         real_dep = load_document(cfg_dir / 'deployment.right.quest.real.yaml')
         real_resolved = compile_system(real_doc, real_dep)
         assert real_resolved['feature_contract']['action_dim'] == 16
