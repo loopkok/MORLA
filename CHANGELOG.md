@@ -1,4 +1,8 @@
 # Changelog（MORLA）
+## 2026-12-30 — 通信重构计划与文档索引
+
+- 新增 [ZeroMQ 与可选 ROS 2 重构计划](docs/ZMQ_ROS2_OPTIONAL_REFACTOR_PLAN.md)，记录迁移阶段、兼容性回归与回退条件。该计划待实施，现有通信与部署方式保持不变。
+- [文档索引](docs/README.md) 补充双手实验手册、验收日志与重构计划入口。
 ## 2026-12-30 — MORLA 双手实验工作台与跨灵巧手离线评估
 
 - 新增 [双手录制与分析工具](tools/bimanual_cli.py)，支持 MORLA-XR UDP/TCP、ROS 2 v3 旁听、旧版双侧录制导入、90 秒引导采集、标定和断流质检。

@@ -1,3 +1,7 @@
+[双手实验工作台](bimanual.md) 支持 Quest 双手录制、XHand 与 Gaia Hand 20 离线评估及三维回放。详见[实施与验证日志](integrations/BIMANUAL_HAND_LAB_2026-12-30.md)。
+
+[ZeroMQ 与可选 ROS 2 重构计划](ZMQ_ROS2_OPTIONAL_REFACTOR_PLAN.md)（待实施）覆盖 Conda 独立安装、旧部署兼容、分设备迁移、功能回归与版本回退。
+
 [MMK2 整机仿真移植](integrations/MMK2_SIMULATION.md)：整机模型、公共场景工厂、双臂 IK、RGB-D/IMU/激光与录制验证。
 
 当前组件与绑定统一重构见 [实施计划](architecture_refactor/UNIFIED_COMPOSITION_PLAN.md) 和 [组合示例](../examples/unified_composition/README.md)。
