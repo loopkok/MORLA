@@ -1,4 +1,11 @@
 # Changelog（MORLA）
+## 2026-12-30 — MORLA 双手实验工作台与跨灵巧手离线评估
+
+- 新增 [双手录制与分析工具](tools/bimanual_cli.py)，支持 MORLA-XR UDP/TCP、ROS 2 v3 旁听、旧版双侧录制导入、90 秒引导采集、标定和断流质检。
+- 复用 XHand 与 Gaia Hand 20 的 DexPilot 和模型，在同一输入上比较 XX、GG、XG、GX。新增批量汇总、逐帧 CSV、交互报告和 MuJoCo 回放。
+- 工作站新增“双手实验”入口，支持后台录制与评估、三维骨架对照、逐帧回放与文件下载。同步前端构建产物和 macOS 双击启动脚本。默认忽略本地实验目录。
+- 本次复测双手工具 22 项、Web 接口 2 项和前端 48 项均通过。离线几何结果仅用于运动学分析，真实头显与实机验收待完成。
+- [使用手册](docs/bimanual.md) 和 [实施与验证日志](docs/integrations/BIMANUAL_HAND_LAB_2026-12-30.md)
 
 ## 2026-12-29 — 星际光年 GaiaHand 20（左右手）独立接入、公共层通用扩展与离线/仿真验收
 

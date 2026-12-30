@@ -1,0 +1,10 @@
+# Offline evaluation, reports, and MuJoCo replay (tested with CPython 3.12)
+numpy>=2.0
+scipy>=1.13
+PyYAML>=6.0
+jsonschema>=4.18
+six>=1.16
+dex-retargeting==0.5.0
+torch>=2.2
+mujoco>=3.3
+matplotlib>=3.8

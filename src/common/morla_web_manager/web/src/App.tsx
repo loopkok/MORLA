@@ -6,6 +6,7 @@ import { Tabs } from './components/Tabs'
 import { MonitorTab } from './components/MonitorTab'
 import { HealthPanel } from './components/HealthPanel'
 import { SystemTab } from './components/SystemTab'
+import { HandLab } from './components/HandLab'
 import { DataProcessTab } from './components/DataProcessTab'
 import { PianoTab } from './components/PianoTab'
 import { ComposableTab } from './components/ComposableTab'
@@ -19,6 +20,7 @@ const TABS = [
   { id: 'system', label: '独立控制' },
   { id: 'monitor', label: '运行监视' },
   { id: 'health', label: '设备状态' },
+  { id: 'hands', label: '双手实验' },
   { id: 'data', label: '数据处理' },
   { id: 'piano', label: '钢琴工作台' },
 ]
@@ -27,7 +29,11 @@ export default function App() {
   const state = useRealtime()
   const wsConnected = useWsConnected()
   const { presets } = usePresets()
-  const [active, setActive] = useState('compose')
+  const [active, setActive] = useState(location.hash==='#hands'?'hands':'compose')
+  useEffect(() => {
+    if (active === 'hands') history.replaceState(null, '', '#hands')
+    else if (location.hash === '#hands') history.replaceState(null, '', location.pathname + location.search)
+  }, [active])
   const [pianoVisited, setPianoVisited] = useState(false)
   const [pianoActive, setPianoActive] = useState(false)
   useEffect(() => { if (active === 'piano') setPianoVisited(true) }, [active])
@@ -53,7 +59,7 @@ export default function App() {
         <h1 style={titleStyle}>MORLA</h1>
         <span style={subStyle}>机器人操作台</span>
         <div style={spacer} />
-        {active !== 'compose' && <><StatusPill ok={wsConnected} okLabel="WS" badLabel="WS 断" colorOk="#22c55e" />
+        {active !== 'compose' && active !== 'hands' && <><StatusPill ok={wsConnected} okLabel="WS" badLabel="WS 断" colorOk="#22c55e" />
         <StatusPill ok={!!state} okLabel="ROS" badLabel="ROS 断" colorOk="#3b82f6" />
         <StatusPill
           ok={state?.health?.overall === 'ok'}
@@ -64,7 +70,7 @@ export default function App() {
         /></>}
       </header>}
 
-      {active !== 'compose' && <ControlBar state={state} onAction={() => void api.health()} />}
+      {active !== 'compose' && active !== 'hands' && <ControlBar state={state} onAction={() => void api.health()} />}
 
       {active!=='compose'&&<Tabs tabs={TABS} active={active} onChange={setActive} />}
       {active !== 'piano' && pianoActive && <p role="status" style={{ color: '#fbbf24', padding: '0 16px' }}>钢琴会话仍保留，原机器人控制仍受互斥保护。<button onClick={() => setActive('piano')}>返回钢琴工作台停止或断开</button></p>}
@@ -73,6 +79,7 @@ export default function App() {
         <div hidden={active !== 'compose'}><ComposableTab visible={active === 'compose'} onOpenLegacy={setActive} /></div>
         {active === 'monitor' && <MonitorTab state={state} />}
         {active === 'health' && <HealthPanel state={state} />}
+        {active === 'hands' && <HandLab />}
         {active === 'data' && <DataProcessTab state={state} connected={wsConnected} />}
         {(active === 'piano' || pianoVisited) && <div hidden={active !== 'piano'}><PianoTab onActiveChange={setPianoActive} /></div>}
         {active === 'system' && <SystemTab state={state} presets={presets} onAction={() => void api.health()} />}

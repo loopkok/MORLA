@@ -18,6 +18,8 @@ from .composable_service import ComposableService, ServiceError
 
 def router(service):
     api=APIRouter(prefix="/api/v2")
+    from .bimanual_api import hand_router
+    api.include_router(hand_router(service))
     def call(fn,*args,**kwargs):
         try: return fn(*args,**kwargs)
         except HTTPException: raise

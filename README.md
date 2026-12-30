@@ -1,5 +1,7 @@
 # MORLA robot platform
 
+[Quest 3 双手录制与 XHand / Gaia Hand 20 离线评估](docs/bimanual.md) · Record a guided pilot, evaluate hand pairings on the same human motion, and replay the resulting kinematics in MuJoCo without starting robot drivers.
+
 Robot-owned Web presets, controller capabilities, forms and shared simulation assets now use [declarative plugin metadata](docs/integrations/PLUGIN_DRIVEN_PORTING.md). Existing configurations need a newly compiled revision after this descriptor upgrade.
 
 ## Current composable path — 2026-12-29 working tree

@@ -676,6 +676,7 @@ class ComposableService:
         return {'status':'discarded','episode_dir':str(directory)}
 
     def close(self):
+        if getattr(self, "hand_lab", None): self.hand_lab.stop(closing=True)
         with self.lock:
             if self.session:self.operator.stop()
             self._reset_bindings(close=True)
