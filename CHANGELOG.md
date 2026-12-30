@@ -1,4 +1,18 @@
 # Changelog（MORLA）
+## 2026-12-30 — GaiaHand 20 右手真机台架标定闭环与 Quest 3 右手 Web 仿真/真机预设
+
+- **异步使能状态反馈与重使能防突跳门禁（`morla_gaiahand_driver`）**：
+  - 实机台架（`192.168.50.5`，HandSDK 1.1.1，右手固件 `v1.4.5` via CANable 2.5 SLCAN）实测全 16 电机异步使能后需 **`1089.6–1109.6 ms`** 收敛至 `fsm_state = 7`，急停与失能在 `< 20 ms` 内回到 `fsm_state = 0`（含 16 电机逐号校验共 `82.5–112 ms`）；若中途急停直接重使能会延续旧目标产生显著突跳（`0.1452 -> 0.2941 rad`）；主机直接断开串口后固件保持位姿、无看门狗自动卸力（`supports_watchdog = False`）。
+  - 拆分独立校准模块 [calibration.py](src/robots/stellarobot/morla_gaiahand_driver/morla_gaiahand_driver/calibration.py)，从主机 `~/.config/morla/gaiahand20/<by-id文件名>.json` 加载逐手标定（含 `enable_state_feedback` 与 `feedback_tolerance_rad`，默认 `true` / `0.02`）。
+  - 更新 [adapter.py](src/robots/stellarobot/morla_gaiahand_driver/morla_gaiahand_driver/adapter.py) 与 [transport.py](src/robots/stellarobot/morla_gaiahand_driver/morla_gaiahand_driver/transport.py)：`activate()` 等待异步使能收敛（`enable_settle_timeout_s = 2.5`），并在失能态先写限幅当前实测关节角覆盖板端残留目标；每次 4 Hz 状态更新后核验 `verify_motors()` 并重读新鲜编码器帧；补充 `software_dispatch_authorized`、`motor_enabled_verified`、`physical_stop_verified` 状态标志；并在 [test_driver.py](src/robots/stellarobot/morla_gaiahand_driver/test/test_driver.py) 完成 17 项回归覆盖。
+  - robot 主机实体右手已写入主机校准文件并跑通 `GaiaHandAdapter`（含中途急停防跳）与 `RuntimeSession` 使能-运动-急停闭环；实体左手、双手同步与热拔线仍待后续验收。
+- **Quest 3 右手仿真与真机 Web 预设（`descriptors.json` + 装配/部署 YAML）**：
+  - 在 [descriptors.json](src/robots/stellarobot/morla_gaiahand_driver/config/descriptors.json) 注册 `gaiahand-right-quest-sim`（[assembly.right.quest.sim.yaml](src/robots/stellarobot/morla_gaiahand_driver/config/assembly.right.quest.sim.yaml)：默认 `quest.backend: fake` 以保证离线/无头显即装即启，可在 Web 切换为 `real` 接入 Quest 3；搭配 `right_hand.backend: sim`、`scene_camera` 预览及 `retarget` 绑定）与 `gaiahand-right-quest-real`（[assembly.right.quest.real.yaml](src/robots/stellarobot/morla_gaiahand_driver/config/assembly.right.quest.real.yaml) + 配套 CLI 示例 [deployment.right.quest.real.yaml](src/robots/stellarobot/morla_gaiahand_driver/config/deployment.right.quest.real.yaml)：默认 `quest.backend: real, tcp_wired` 端口 `8000` 及 `right_hand` SLCAN 参数、`move_speed: 0.5`，Web 加载后按主机选择 `device_id`）。
+  - 在 [test_scene_and_data.py](src/robots/stellarobot/morla_gaiahand_driver/test/test_scene_and_data.py) 新增两套预设的 Web 模板装载/编译/场景渲染检查（`test_web_presets`）及 Quest 输入经 Web 会话驱动右手 MuJoCo 仿真的端到端闭环测试（`test_web_right_quest_sim_runtime`）。
+- **验证摘要与文档更新**：
+  - 本机（macOS arm64，无 `torch`）与 robot 主机（`192.168.50.5`，Ubuntu 22.04 + ROS 2 Humble + `torch`/`dex_retargeting`）11 个改动/新增文件校验和一致；本机通过 `pure` **443 passed / 9 skipped**、`fake` **41 passed**、`sim` **31 passed**、`web` **22 passed**、`external` **1 passed**、`learning` **9 passed**、`src/robots/stellarobot` **28 passed / 4 skipped（缺 `torch`）** 及双装配 CLI 编译；robot 主机通过 `colcon build --symlink-install --packages-up-to gaiahand_description morla_gaiahand_driver`（7 包）、4 条模型发现（0 诊断）、双装配 CLI 编译、`src/robots/stellarobot` + runtime/web 联合测试 **54 passed（0 skipped，含 Web Quest->MuJoCo 闭环）** 及 `--layer web` **22 passed**。
+  - 更新 [接入记录与工作单](docs/integrations/gaiahand20.md)、[驱动使用说明](src/robots/stellarobot/morla_gaiahand_driver/README.md)、[文档索引](docs/README.md) 并新增 [2026-12-30 实施与验收日志](docs/integrations/GAIAHAND20_REAL_HAND_AND_WEB_2026-12-30.md)。
+
 ## 2026-12-30 — 通信重构计划与文档索引
 
 - 新增 [ZeroMQ 与可选 ROS 2 重构计划](docs/ZMQ_ROS2_OPTIONAL_REFACTOR_PLAN.md)，记录迁移阶段、兼容性回归与回退条件。该计划待实施，现有通信与部署方式保持不变。

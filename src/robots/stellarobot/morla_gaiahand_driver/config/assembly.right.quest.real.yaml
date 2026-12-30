@@ -1,0 +1,62 @@
+assembly_version: 1
+assembly_id: gaiahand20_right_quest_real
+revision: 1
+instances:
+  quest:
+    plugin: morla.input.quest
+    version: 1.0.0
+    backend: real
+    parameters:
+      side: right
+      protocol: tcp_wired
+      tcp_port: 8000
+  right_hand:
+    plugin: morla.stellarobot.gaiahand20
+    version: 1.0.0
+    backend: real
+    parameters:
+      side: right
+      connection_mode: slcan
+      port: /dev/serial/by-id/usb-ElmueSoft__netcult.ch_elmue__CANable_2.5_Slcan_2053337C51435015-if00
+      has_main_board: true
+      slcan_tty_baudrate: 115200
+      slcan_arbitration_bitrate: 1000000
+      slcan_data_bitrate: 2000000
+      smooth_level: 3
+      move_speed: 0.5
+      rate_hz: 50
+      max_joint_step_rad: 0.15
+      max_sample_age_ms: 500
+bindings:
+- id: quest_right_hand
+  source: quest.right_landmarks
+  target: right_hand.position_target
+  controller: morla.stellarobot.gaiahand20.retarget
+  deadman: quest.right_hold
+  max_age_ms: 250
+  input_basis_id: unity_left_handed_v1
+capture:
+  state:
+  - right_hand.position
+  action:
+  - right_hand.position_target
+  sensors:
+  - right_hand.motor_telemetry
+  auxiliary:
+  - quest.right_landmarks
+  - quest.right_hold
+  dataset_fps: 30
+  action_source: command
+  hold_frames: 0
+  max_gap_ms: 100
+mounts:
+- parent: world
+  child: right_hand.base
+  transform:
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 1

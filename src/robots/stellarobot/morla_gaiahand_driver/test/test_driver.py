@@ -214,3 +214,222 @@ def test_injected_factory_cannot_bypass_resource_validation(dual):
     with pytest.raises(ValueError, match='by-id basename'):
         adapter.configure({})
     factory.assert_not_called()
+
+
+@pytest.fixture
+def motion(dual, monkeypatch, tmp_path):
+    import json
+    monkeypatch.setattr(Path, 'home', lambda: tmp_path)
+    row = real_instance(dual['instances'][1])
+    record = dict(port=row['parameters']['port'], side='right', evidence='test',
+                  enable_safe=True, stop_verified=True, watchdog_verified=True,
+                  feedback_verified=True, signs=[-1]+[1]*15, offsets_rad=[0.]*16,
+                  disabled_fsm=0, enabled_fsm=2, motor_firmware='test')
+    path = tmp_path / '.config/morla/gaiahand20/test.json'
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(record))
+    sdk = device(3, False)
+    sdk.get_joints_pos_vel.return_value = {k: {i: [0.]*len(g) for i, g in groups.items()}
+                                          for k, groups in packet(3).items()}
+    limits = {}
+    for joint in row['joints']:
+        finger, number = joint['name'].split('_joint_')
+        limits.setdefault(finger, {})['JOINT' + number] = joint['limits']
+    sdk.get_joint_limits.return_value = limits
+    state = [0]
+
+    def status(motor_id, **kwargs):
+        if motor_id is None:
+            return sdk.get_motor_status.return_value
+        return dict(online=True, motor_id=motor_id, error_code=0,
+                    soft_version='test', fsm_state=state[0])
+
+    def enable(value):
+        state[0] = 2
+        return 'enable_all_motors_broadcast_16'
+
+    def stop():
+        state[0] = 0
+        return True
+
+    sdk.get_motor_status.side_effect = status
+    sdk.enable_all_motors_broadcast.side_effect = enable
+    sdk.emergency_stop.side_effect = stop
+    sdk.move_joints_pos.return_value = True
+    adapter = GaiaHandAdapter(row, {'clock': time.monotonic_ns},
+                              lambda params: GaiaHandTransport(params, lambda *a, **kw: sdk))
+    adapter.configure({})
+    try:
+        wait_until(lambda: adapter.health(time.monotonic_ns())['ready'])
+        yield adapter, sdk
+    finally:
+        adapter.close()
+
+
+def test_motion_lifecycle(motion):
+    adapter, sdk = motion
+    adapter.prepare()
+    sdk.enable_all_motors_broadcast.assert_not_called()
+    adapter.activate()
+    # Pre-enable hold seeds clamped current pose to overwrite stale targets while disabled.
+    sdk.move_joints_pos.assert_called_once_with([0.]*16, speed=.8, use_broadcast=True)
+    health = adapter.health(time.monotonic_ns())
+    assert health['software_dispatch_authorized'] and health['motor_enabled_verified'] and health['physical_stop_verified']
+    sdk.move_joints_pos.reset_mock()
+    command = dict(names=list(reversed(CANONICAL_JOINTS)), mode='position',
+                   units=['rad']*16, values=[0.]*15+[.5])
+    adapter.submit(command)
+    wait_until(lambda: sdk.move_joints_pos.called)
+    assert sdk.move_joints_pos.call_args.args[0] == [-.15]+[0.]*15
+    adapter.release()
+    assert not adapter.health(time.monotonic_ns())['software_dispatch_authorized']
+    with pytest.raises(RuntimeError, match='DISARMED'):
+        adapter.submit(command)
+    wait_until(lambda: sdk.move_joints_pos.call_count >= 2)
+    assert sdk.move_joints_pos.call_args.args[0] == [-.15]+[0.]*15
+    adapter.stop()
+    sdk.emergency_stop.assert_called_once()
+    assert not adapter.health(time.monotonic_ns())['motor_enabled_verified']
+    # Simulate the hand resting at index_joint_2 = 0.2 rad and slightly noisy zero on activate().
+    stopped_packet = packet(3)
+    for k in stopped_packet[3]:
+        stopped_packet[3][k] = [0.]*len(stopped_packet[3][k])
+    stopped_packet[3][2][1] = .2
+    stopped_packet[3][1][2] = -.004
+    sdk.get_joints_pos_vel.return_value = stopped_packet
+    wait_until(lambda: abs(adapter.health(time.monotonic_ns())['values'][5] - .2) < 1e-6)
+    sdk.move_joints_pos.reset_mock()
+    adapter.activate()
+    time.sleep(.05)
+    expected_hold = [0.]*5 + [.2] + [0.]*10
+    sdk.move_joints_pos.assert_called_once_with(expected_hold, speed=.8, use_broadcast=True)
+    with pytest.raises(RuntimeError, match='home'):
+        adapter.operate('home')
+    sdk.hand_zero.assert_not_called()
+
+
+def test_delayed_enable_settle_and_timeout(motion):
+    adapter, sdk = motion
+    adapter.enable_settle_timeout_s = .5
+    polls = [0]
+
+    def delayed_status(motor_id, **kwargs):
+        if motor_id is None:
+            return sdk.get_motor_status.return_value
+        if sdk.emergency_stop.called:
+            return dict(online=True, motor_id=motor_id, error_code=0, soft_version='test', fsm_state=0)
+        if motor_id == 1:
+            polls[0] += 1
+        return dict(online=True, motor_id=motor_id, error_code=0, soft_version='test',
+                    fsm_state=2 if polls[0] >= 3 else 0)
+
+    sdk.get_motor_status.side_effect = delayed_status
+    adapter.activate()
+    assert polls[0] >= 3 and adapter.health(time.monotonic_ns())['motor_enabled_verified']
+    # Oversized negative feedback beyond tolerance still faults & stops safely.
+    bad = packet(3)
+    for k in bad[3]:
+        bad[3][k] = [0.]*len(bad[3][k])
+    bad[3][1][2] = -.05
+    sdk.get_joints_pos_vel.return_value = bad
+    wait_until(lambda: sdk.emergency_stop.called and not adapter.health(time.monotonic_ns())['ready'])
+
+
+def test_enable_must_be_confirmed(motion):
+    adapter, sdk = motion
+    adapter.enable_settle_timeout_s = .12
+    sdk.enable_all_motors_broadcast.side_effect = lambda enabled: 'enable_all_motors_broadcast_16'
+    with pytest.raises(RuntimeError, match='state unconfirmed'):
+        adapter.activate()
+    sdk.emergency_stop.assert_called_once()
+    assert not adapter.active
+
+
+def test_feedback_fault_stops_motion(motion):
+    adapter, sdk = motion
+    adapter.activate()
+    sdk.get_joints_pos_vel.return_value = None
+    wait_until(lambda: sdk.emergency_stop.called)
+    assert not adapter.active
+    sdk.hand_zero.assert_not_called()
+
+
+def test_failed_write_stops_motion(motion):
+    adapter, sdk = motion
+    adapter.activate()
+    sdk.move_joints_pos.return_value = False
+    adapter.submit(dict(names=CANONICAL_JOINTS, mode='position', units=['rad']*16, values=[.1]*16))
+    wait_until(lambda: sdk.emergency_stop.called)
+    assert not adapter.active
+    sdk.hand_zero.assert_not_called()
+
+
+def test_ambiguous_fsm_rejected(dual):
+    from morla_gaiahand_driver.calibration import MotionCalibration
+    params = real_instance(dual['instances'][1])['parameters']
+    data = dict(port=params['port'], side='right', evidence='test',
+                enable_safe=True, stop_verified=True, watchdog_verified=True,
+                feedback_verified=True, signs=[1]*16, offsets_rad=[0.]*16,
+                disabled_fsm=0, enabled_fsm=0, motor_firmware='v1.4.5')
+    with pytest.raises(ValueError, match='Distinct'):
+        MotionCalibration(data, params)
+
+
+def test_stateless_fsm_flags_honest(dual, monkeypatch, tmp_path):
+    import json
+    monkeypatch.setattr(Path, 'home', lambda: tmp_path)
+    row = real_instance(dual['instances'][1])
+    record = dict(port=row['parameters']['port'], side='right', evidence='stateless-fw',
+                  enable_safe=True, stop_verified=True, watchdog_verified=True,
+                  feedback_verified=True, enable_state_feedback=False,
+                  signs=[1]*16, offsets_rad=[0.]*16,
+                  disabled_fsm=0, enabled_fsm=0, motor_firmware='test')
+    path = tmp_path / '.config/morla/gaiahand20/test.json'
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(record))
+    sdk = device(3, False)
+    sdk.get_joints_pos_vel.return_value = {k: {i: [0.]*len(g) for i, g in groups.items()}
+                                          for k, groups in packet(3).items()}
+    limits = {}
+    for joint in row['joints']:
+        finger, number = joint['name'].split('_joint_')
+        limits.setdefault(finger, {})['JOINT' + number] = joint['limits']
+    sdk.get_joint_limits.return_value = limits
+    sdk.get_motor_status.side_effect = lambda motor_id, **kwargs: (
+        dict(online=True, motor_id=motor_id, error_code=0, soft_version='test', fsm_state=0)
+        if motor_id is not None else sdk.get_motor_status.return_value)
+    sdk.enable_all_motors_broadcast.return_value = 'enable_all_motors_broadcast_1'
+    sdk.emergency_stop.return_value = True
+    sdk.move_joints_pos.return_value = True
+    adapter = GaiaHandAdapter(row, {'clock': time.monotonic_ns},
+                              lambda p: GaiaHandTransport(p, lambda *a, **kw: sdk))
+    adapter.configure({})
+    try:
+        wait_until(lambda: adapter.health(time.monotonic_ns())['ready'])
+        adapter.activate()
+        health = adapter.health(time.monotonic_ns())
+        assert (health['software_dispatch_authorized']
+                and not health['motor_enabled_verified']
+                and not health['physical_stop_verified'])
+    finally:
+        adapter.close()
+
+
+def test_stop_failure_is_latched(motion):
+    adapter, sdk = motion
+    adapter.activate()
+    sdk.emergency_stop.return_value = False
+    sdk.emergency_stop.side_effect = None
+    with pytest.raises(RuntimeError, match='stop unconfirmed'):
+        adapter.stop()
+    assert not adapter.health(time.monotonic_ns())['ready']
+    with pytest.raises(RuntimeError, match='inspection'):
+        adapter.activate()
+    # Simulate a confirmed retry for fixture cleanup.
+    sdk.emergency_stop.side_effect = lambda: True
+    sdk.get_motor_status.side_effect = lambda motor_id, **kwargs: (
+        dict(online=True, motor_id=motor_id, error_code=0, soft_version='test', fsm_state=0)
+        if motor_id is not None else sdk.get_motor_status.return_value)
+    with pytest.raises(RuntimeError, match='stop unconfirmed'):
+        adapter.stop()
+    adapter._stop_error = None

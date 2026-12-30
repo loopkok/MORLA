@@ -19,7 +19,10 @@ ros2 launch morla_gaiahand_driver gaiahand_driver.launch.py resolved_path:=/tmp/
 
 单独对一只手运行时，从装配副本移除另一侧的实例、挂载、采集引用和绑定，再编译。源码发现只需要把各包加入 PYTHONPATH。未安装入口点时 Runtime 使用通用 FakeAdapter。要测试具名重排、限位和限步，需安装驱动包或直接用包内工厂。
 
-- Web 预设 `gaiahand-dual-fake` 和 `gaiahand-dual-quest-fake` 由描述文件提供。Fake 遥测是合成数据。状态和动作各 32 维，温度、电压、在线标志、FSM 单独写入 sensors。
+- Web 预设由 [config/descriptors.json](config/descriptors.json) 提供：
+  - `gaiahand-dual-fake`（[assembly.dual.fake.yaml](config/assembly.dual.fake.yaml)）与 `gaiahand-dual-quest-fake`（[assembly.dual.quest.fake.yaml](config/assembly.dual.quest.fake.yaml)）：双手 Fake 联调与数采验证。Fake 遥测为合成数据，state/action 各 32 维，温度、电压、在线标志与 FSM 写入 sensors。
+  - `gaiahand-right-quest-sim`（[assembly.right.quest.sim.yaml](config/assembly.right.quest.sim.yaml)）：单右手 Quest MuJoCo 仿真遥操预设。`quest` 默认 `backend: fake`（离线/无头显可直接启动，连接 Quest 3 时在 Web 切为 `real`），`right_hand` 使用 `sim` 后端并附带 `scene_camera` 场景预览。
+  - `gaiahand-right-quest-real`（[assembly.right.quest.real.yaml](config/assembly.right.quest.real.yaml)）与配套 CLI 部署示例 [deployment.right.quest.real.yaml](config/deployment.right.quest.real.yaml)：单右手 Quest 真机遥操预设，预填 `quest`（`real`、`tcp_wired` 端口 `8000`，无线可切为 `udp`）与 `right_hand` SLCAN 参数（`move_speed: 0.5`）。Web 加载模板后会重置 `deployment`，启动前请在 Web 界面为 `right_hand`（及 `quest`）填入/选择对应的 `device_id`。
 - `assembly.dual.sim.yaml` 需要 MuJoCo。仿真只采集关节状态和命令，未模拟电机遥测。法兰变换是示例值。网格碰撞关闭，控制器参数仅供仿真。
 - Quest 需要 dex-retargeting、torch、six、PyYAML。离线测试用 dex-retargeting 0.5.0。输入为 21 个 Unity 腕部局部坐标点，单位 m。默认反射 X 后以腕至中指为 +Z，由食指和小指确定横轴，左手食指在 −Y。可在绑定参数中用行优先的 9 个数指定完整 input_basis。两侧 hold 独立，加载求解器期间过期的输入会被丢弃。真实佩戴方向和指尖尺度尚待标定。
 
@@ -43,4 +46,10 @@ ros2 run morla_gaiahand_driver gaiahand_audit --side left --port "/dev/serial/by
 
 全电机状态最多查询 4 Hz，单独记录时间戳，超过 500 ms 失效。仅返回布尔值时，health 提供 online 掩码，不写缺少温度、电压和 FSM 的遥测帧。位置反馈目标频率为 50 Hz。SDK 调用在同一线程串行进行，慢查询仍会延迟位置采样。motor_status_timeout_s 默认 0.1 秒，上限 0.4 秒。需要在台架核对实际频率、超时、内部缓存和两实例线程安全。
 
-**当前实体适配器只读。** 使能、运动和回零均被拒绝。Runtime 停止、重置、急停和正常清理均不向设备发送控制码，软件急停只锁存 MORLA 状态，不能用作实体急停。启用运动前须按移植计划完成方向、限位、使能残留目标、软暂停、急停、看门狗和断连验收，并实现相应的控制路径。
+**实体适配器默认只读。** 缺少台架验收记录时，驱动拒绝使能、运动和回零。只读会话的停止、重置、急停和正常清理均不向设备发送控制码，软件急停只锁存 MORLA 状态，不能用作实体急停。启用运动前须按移植计划完成方向、限位、使能残留目标、软暂停、急停、看门狗和断连验收，并核对电机状态。
+
+## 运动控制验收
+
+驱动从运行用户的 `~/.config/morla/gaiahand20/<by-id文件名>.json` 加载单手台架记录。必须绑定实际 `port`、`side`、`motor_firmware` 和 `evidence`，给出 16 个 `signs`、`offsets_rad` 以及实测的 `enabled_fsm`、`disabled_fsm`。`enable_safe`、`stop_verified`、`watchdog_verified`、`feedback_verified` 均需有对应的台架证据。`home_verified` 单独控制显式回零。可选字段 `enable_state_feedback`（默认 `true`）在显式设为 `false` 时允许不区分 FSM 状态的固件运行并如实上报 `motor_enabled_verified=False` 与 `physical_stop_verified=False`；可选 `feedback_tolerance_rad`（默认 `0.02`）允许有限的零位传感器抖动，同时所有下发目标与使能前保持位仍严格限幅在 URDF 关节边界内。Web 验收勾选无法替代这些记录。
+
+当前 robot 主机右手 `v1.4.5` 已实测确认：全 16 电机异步使能完成耗时约 `1.09–1.11 s`，随后稳定报告 `enabled_fsm = 7`，急停与失能在 `< 20 ms` 内回到 `disabled_fsm = 0`（含 16 电机轮询总耗时约 `82.5–112 ms`）。使能前会以当前实测限幅关节角覆盖板端残留目标以防重使能突跳；主机断流不自动卸力（`supports_watchdog = False`），软暂停保持目标，硬停清除目标并执行急停。详见[台架记录](../../../../docs/integrations/gaiahand20.md)与[2026-12-30 真机与 Web 预设日志](../../../../docs/integrations/GAIAHAND20_REAL_HAND_AND_WEB_2026-12-30.md)。

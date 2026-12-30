@@ -1,0 +1,72 @@
+assembly_version: 1
+assembly_id: gaiahand20_right_quest_sim
+revision: 1
+instances:
+  quest:
+    plugin: morla.input.quest
+    version: 1.0.0
+    backend: fake
+    parameters:
+      side: right
+  right_hand:
+    plugin: morla.stellarobot.gaiahand20
+    version: 1.0.0
+    backend: sim
+    parameters:
+      side: right
+  scene_camera:
+    plugin: morla.camera
+    version: 1.0.0
+    backend: sim
+    parameters:
+      width: 640
+      height: 480
+      fps: 30
+bindings:
+- id: quest_right_hand
+  source: quest.right_landmarks
+  target: right_hand.position_target
+  controller: morla.stellarobot.gaiahand20.retarget
+  deadman: quest.right_hold
+  max_age_ms: 250
+  input_basis_id: unity_left_handed_v1
+capture:
+  state:
+  - right_hand.position
+  action:
+  - right_hand.position_target
+  images:
+    scene: scene_camera.rgb
+  sensors: []
+  auxiliary:
+  - quest.right_landmarks
+  - quest.right_hold
+  dataset_fps: 30
+  action_source: command
+  hold_frames: 0
+  max_gap_ms: 100
+mounts:
+- parent: world
+  child: right_hand.base
+  transform:
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 1
+- parent: world
+  child: scene_camera.optical
+  transform:
+  - 0.3
+  - 0.16
+  - 0.16
+  - 0.34904391821302594
+  - 0.5647649232351145
+  - 0.6361189976987123
+  - 0.3931431614673203
+metadata:
+  simulation:
+    mode: kinematic
+    display: web

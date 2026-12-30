@@ -104,14 +104,14 @@
           "hand",
           "serial"
         ],
-        "validation_level": "read_only_motion_blocked"
+        "validation_level": "motion_requires_host_bench_calibration"
       }
     },
     "resources": {
       "session_family": "morla.stellarobot.gaiahand20",
       "sharing": "exclusive",
       "serial_by_id_parameter": "port",
-      "stop_policy": "read_only_no_control"
+      "stop_policy": "emergency_stop_after_enable"
     },
     "operations": {
       "prepare": {
@@ -685,7 +685,7 @@
         "move_speed": {
           "type": "number",
           "exclusiveMinimum": 0,
-          "maximum": 2.0
+          "maximum": 1.0
         },
         "rate_hz": {
           "type": "number",
@@ -801,6 +801,18 @@
           "title": "Quest + GaiaHand 20 双手（Fake）",
           "package": "morla_gaiahand_driver",
           "path": "config/assembly.dual.quest.fake.yaml"
+        },
+        {
+          "id": "gaiahand-right-quest-sim",
+          "title": "Quest + GaiaHand 20 右手（MuJoCo 仿真）",
+          "package": "morla_gaiahand_driver",
+          "path": "config/assembly.right.quest.sim.yaml"
+        },
+        {
+          "id": "gaiahand-right-quest-real",
+          "title": "Quest + GaiaHand 20 右手（真机遥操）",
+          "package": "morla_gaiahand_driver",
+          "path": "config/assembly.right.quest.real.yaml"
         }
       ]
     },

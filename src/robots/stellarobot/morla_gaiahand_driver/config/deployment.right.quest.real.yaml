@@ -1,0 +1,27 @@
+deployment_version: 1
+deployment_id: gaiahand20_right_quest_bench
+instances:
+  quest:
+    backend: real
+    device_id: quest3_headset_01
+    resource_key: net:quest3:bench_right
+  right_hand:
+    backend: real
+    device_id: usb-ElmueSoft__netcult.ch_elmue__CANable_2.5_Slcan_2053337C51435015-if00
+    resource_key: serial:usb-ElmueSoft__netcult.ch_elmue__CANable_2.5_Slcan_2053337C51435015-if00
+    resources:
+    - serial:usb-ElmueSoft__netcult.ch_elmue__CANable_2.5_Slcan_2053337C51435015-if00
+    parameters:
+      connection_mode: slcan
+      port: /dev/serial/by-id/usb-ElmueSoft__netcult.ch_elmue__CANable_2.5_Slcan_2053337C51435015-if00
+      has_main_board: true
+      slcan_tty_baudrate: 115200
+      slcan_arbitration_bitrate: 1000000
+      slcan_data_bitrate: 2000000
+      smooth_level: 3
+      move_speed: 0.5
+    verified: true
+    stop_verified: true
+calibrations: {}
+metadata:
+  acceptance_record: docs/integrations/gaiahand20.md

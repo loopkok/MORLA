@@ -1,4 +1,4 @@
-"""Read-only HandSDK boundary. Import the binary only on explicit real open."""
+"""HandSDK boundary. Import the binary only on explicit real open."""
 import re
 import time
 from copy import deepcopy
@@ -47,6 +47,7 @@ class GaiaHandTransport:
         self._fields = None
         self._next_status_ns = 0
         self._status_ns = 0
+        self.speed = parameters.get('move_speed', 0.8)
         self.side = parameters['side']
         self.keys = FEEDBACK_KEYS[self.side]
         port = parameters.get('port', '')
@@ -97,6 +98,41 @@ class GaiaHandTransport:
             raise TimeoutError('Missing position/velocity frame')
         return dict(values=_joint_vector(frame[pos]), velocity=_joint_vector(frame[vel]),
                     sample_ns=stamp, status_ns=self._status_ns, fields=deepcopy(self._fields))
+
+    def verify_motors(self, state, firmware):
+        # The broadcast status API returns only online flags on HandSDK 1.1.1.
+        for motor_id in range(1, 17):
+            row = self.hand.get_motor_status(motor_id=motor_id, sync=True, timeout=0.05)
+            if (not isinstance(row, dict) or row.get('motor_id') != motor_id
+                    or row.get('online') is not True or row.get('error_code') != 0
+                    or row.get('soft_version') != firmware or row.get('fsm_state') != state):
+                raise RuntimeError(f'Gaia20 motor {motor_id} state unconfirmed')
+
+    def prepare(self, level):
+        if not self.hand.is_joint_limit_enabled():
+            raise RuntimeError('Gaia20 SDK joint limits disabled')
+        if not self.hand.config_pos_lpf_lv(device_id=255, level=level):
+            raise RuntimeError('Gaia20 LPF configuration failed')
+
+    def enable(self):
+        result = self.hand.enable_all_motors_broadcast(True)
+        # HandSDK 1.1.1 can return a queued command ID. The adapter must
+        # independently verify all motors before accepting a target.
+        if result is not True and not (isinstance(result, str) and
+                                       re.fullmatch(r'enable_all_motors_broadcast_\d+', result)):
+            raise RuntimeError('Gaia20 enable failed')
+
+    def write(self, values):
+        if self.hand.move_joints_pos(vector(values), speed=self.speed, use_broadcast=True) is not True:
+            raise RuntimeError('Gaia20 position command failed')
+
+    def stop(self):
+        if self.hand.emergency_stop() is not True:
+            raise RuntimeError('Gaia20 emergency stop unconfirmed')
+
+    def home(self):
+        if self.hand.hand_zero() is not True:
+            raise RuntimeError('Gaia20 home command failed')
 
     def close(self):
         self.hand.close()

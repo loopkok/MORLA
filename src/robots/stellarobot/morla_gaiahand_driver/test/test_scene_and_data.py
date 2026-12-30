@@ -81,14 +81,118 @@ def test_capture(dual, tmp_path):
 def test_web_presets(tmp_path):
     pytest.importorskip('fastapi')
     from fastapi.testclient import TestClient
+    from morla_core.composition import compile_system, load_document
     from morla_web_manager.composable_api import create_app
+
+    cfg_dir = Path(__file__).resolve().parents[1] / 'config'
     with TestClient(create_app(tmp_path / 'store', resource_root=tmp_path / 'locks')) as client:
         plugins = client.get('/api/v2/components').json()['components']
         assert any(p['plugin_id'] == 'morla.stellarobot.gaiahand20' for p in plugins)
+        listed = {row['id'] for row in client.get('/api/v2/templates').json()}
+        assert {
+            'gaiahand-dual-fake',
+            'gaiahand-dual-quest-fake',
+            'gaiahand-right-quest-sim',
+            'gaiahand-right-quest-real',
+        }.issubset(listed)
         for key in ('gaiahand-dual-fake', 'gaiahand-dual-quest-fake'):
             response = client.get('/api/v2/templates/' + key)
             assert response.status_code == 200, response.text
             assert response.json()['instances']['left_hand']['parameters']['side'] == 'left'
+
+        sim_resp = client.get('/api/v2/templates/gaiahand-right-quest-sim')
+        assert sim_resp.status_code == 200, sim_resp.text
+        sim_doc = sim_resp.json()
+        assert sim_doc['instances']['right_hand']['backend'] == 'sim'
+        assert sim_doc['instances']['quest']['parameters']['side'] == 'right'
+        assert sim_doc['capture']['images'] == {'scene': 'scene_camera.rgb'}
+
+        real_resp = client.get('/api/v2/templates/gaiahand-right-quest-real')
+        assert real_resp.status_code == 200, real_resp.text
+        real_doc = real_resp.json()
+        assert real_doc['instances']['right_hand']['backend'] == 'real'
+        assert real_doc['instances']['right_hand']['parameters']['connection_mode'] == 'slcan'
+        assert real_doc['instances']['quest']['backend'] == 'real'
+        real_dep = load_document(cfg_dir / 'deployment.right.quest.real.yaml')
+        real_resolved = compile_system(real_doc, real_dep)
+        assert real_resolved['feature_contract']['action_dim'] == 16
+        assert any('serial:usb-ElmueSoft__netcult.ch_elmue__CANable_2.5_Slcan_2053337C51435015-if00'
+                   in s['resources'] for s in real_resolved['device_sessions'])
+
+        # Strip camera when testing headless Web sim session start/retargeting.
+        sim_headless = deepcopy(sim_doc)
+        sim_headless['instances'].pop('scene_camera')
+        sim_headless['capture']['images'] = {}
+        sim_headless['mounts'] = [m for m in sim_headless['mounts'] if not m['child'].startswith('scene_camera.')]
+        saved = client.post('/api/v2/assemblies', json={'assembly': sim_headless, 'expected_revision': 0})
+        assert saved.status_code == 200, saved.text
+        resolved = saved.json()['resolved']
+        assert resolved['feature_contract']['action_dim'] == 16
+
+        mujoco = pytest.importorskip('mujoco')
+        del mujoco
+        from morla_runtime.composable_scene import build_scene
+        assert 'scene_camera__rgb' in build_scene(compile_system(sim_doc))['xml']
+
+
+def test_web_right_quest_sim_runtime(tmp_path):
+    pytest.importorskip('fastapi')
+    pytest.importorskip('mujoco')
+    pytest.importorskip('torch')
+    pytest.importorskip('dex_retargeting')
+    from fastapi.testclient import TestClient
+    from morla_input.adapters.normalized import InputStream
+    from morla_web_manager.composable_api import create_app
+
+    points = np.zeros((21, 3))
+    for finger in range(5):
+        for k in range(4):
+            points[1 + finger * 4 + k] = [
+                (finger - 2) * .022,
+                -k * .02,
+                (.04 if finger == 0 else .09),
+            ]
+    with TestClient(create_app(tmp_path / 'store', resource_root=tmp_path / 'locks')) as client:
+        sim_doc = client.get('/api/v2/templates/gaiahand-right-quest-sim').json()
+        sim_headless = deepcopy(sim_doc)
+        sim_headless['instances'].pop('scene_camera')
+        sim_headless['capture']['images'] = {}
+        sim_headless['mounts'] = [m for m in sim_headless['mounts'] if not m['child'].startswith('scene_camera.')]
+        saved = client.post('/api/v2/assemblies', json={'assembly': sim_headless, 'expected_revision': 0})
+        assert saved.status_code == 200, saved.text
+        resolved = saved.json()['resolved']
+        started = client.post('/api/v2/sessions', json={
+            'assembly_id': sim_headless['assembly_id'],
+            'revision': 1,
+            'assembly_hash': resolved['assembly_hash'],
+            'request_id': 'start-right-sim',
+        })
+        assert started.status_code == 200, started.text
+        sid = started.json()['session_id']
+        for op in ('prepare', 'activate'):
+            reply = client.post(f'/api/v2/sessions/{sid}/operations', json={'operation': op, 'request_id': op})
+            assert reply.status_code == 200, reply.text
+            for _ in range(200):
+                if reply.json()['status'] != 'RUNNING':
+                    break
+                time.sleep(0.01)
+                reply = client.get(f'/api/v2/sessions/{sid}/operations/{op}')
+            assert reply.json()['status'] == 'SUCCEEDED', reply.text
+        svc = client.app.state.composable
+        svc.operator.device_activated()
+        source = InputStream('quest')
+        source.reconnect()
+        frame = source.accept({'right_landmarks': points.tolist(), 'right_hold': True},
+                              1, epoch=source.epoch, input_basis_id='unity_left_handed_v1')
+        ingested = svc.ingest_frame(sid, frame)
+        assert ingested['accepted'], ingested
+        for _ in range(100):
+            if np.max(np.abs(svc.session.adapters['right_hand'].read(svc.clock())['values'])) > 0.05:
+                break
+            time.sleep(0.01)
+        assert np.max(np.abs(svc.session.adapters['right_hand'].read(svc.clock())['values'])) > 0.05
+        stop = client.post(f'/api/v2/sessions/{sid}/operations', json={'operation': 'stop', 'request_id': 'stop'})
+        assert stop.status_code == 200, stop.text
 
 
 def test_arm_mount_and_physics():
